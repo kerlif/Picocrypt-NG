@@ -8,7 +8,7 @@ import (
 	"Picocrypt-NG/internal/vaultslots"
 )
 
-// SealText encrypts plaintext with the PCTX1 text format. The password
+// SealText encrypts plaintext with the 3DNT1 text format. The password
 // slice is wiped before returning, on success and on failure.
 func SealText(password []byte, plaintext string) (string, error) {
 	defer wipeBytes(password)
@@ -18,7 +18,7 @@ func SealText(password []byte, plaintext string) (string, error) {
 	return textcrypt.Seal(password, []byte(plaintext))
 }
 
-// OpenText decrypts a PCTX1 message. Any failure returns a single generic
+// OpenText decrypts a 3DNT1 or legacy PCTX1 message. Any failure returns a single generic
 // error and no output. The password slice is wiped before returning.
 func OpenText(password []byte, message string) (string, error) {
 	defer wipeBytes(password)
@@ -71,7 +71,7 @@ func SaveVault(password []byte, file []byte, content string) ([]byte, error) {
 	return vaultslots.Save(password, file, []byte(content))
 }
 
-// ExportVault encrypts the opened slot's content as a PCTX1 message
+// ExportVault encrypts the opened slot's content as a 3DNT1 message
 // under a separate export password. Both slices are wiped.
 func ExportVault(password []byte, file []byte, exportPassword []byte) (string, error) {
 	defer wipeBytes(password)

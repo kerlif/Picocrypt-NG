@@ -99,9 +99,11 @@ internal class Pcv3InputCustody internal constructor(
                 result.getOrNull()?.let { bind(it.operationId, it.generation) }
                 password.fill('\u0000')
                 if (operations.busy.value) {
-                    if (operations.presentation.value is Pcv3Presentation.Live) {
-                        operations.installResourceObservationReader(Pcv3AndroidResourceObservationReader(context))
-                    }
+                    // Install unconditionally: the lifecycle itself refuses a
+                    // non-active or already-armed generation, and gating on the
+                    // presentation being Live could skip the only install if it
+                    // had not been published yet, starving every KDF challenge.
+                    operations.installResourceObservationReader(Pcv3AndroidResourceObservationReader(context))
                     try {
                         foregroundHost.start(context)
                     } catch (_: IllegalStateException) {

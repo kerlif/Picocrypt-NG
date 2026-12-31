@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Debug
 import android.os.Process
+import java.io.File
 
 /** Fresh, non-secret facts for one Go-owned PCV3 resource decision. */
 data class Pcv3AndroidResourceObservation(
@@ -40,21 +41,42 @@ private class AndroidPcv3ResourcePlatform(context: Context) : Pcv3AndroidResourc
         val system = ActivityManager.MemoryInfo()
         manager.getMemoryInfo(system)
 
-        val process = Debug.MemoryInfo()
-        Debug.getMemoryInfo(process)
-        val processPssKiB = process.totalPss
-        if (processPssKiB <= 0) return null
+        // Resident set size is the reserve Go adds to the KDF requirement.
+        // VmRSS is one small /proc read; Debug.getMemoryInfo walks every
+        // mapping (smaps) and can take seconds after a 1 GiB Argon2 heap,
+        // which outlived the time-bounded Go resource challenge and turned
+        // admission into resource-unknown. RSS is also at least PSS, so the
+        // reserve stays conservative. PSS remains only as a fallback.
+        val processPssKiB = residentKiB() ?: run {
+            val process = Debug.MemoryInfo()
+            Debug.getMemoryInfo(process)
+            process.totalPss.toLong().takeIf { it > 0 }
+        } ?: return null
 
         return Pcv3AndroidMemoryObservation(
             totalRamBytes = system.totalMem,
             availableBytes = system.availMem,
             thresholdBytes = system.threshold,
-            processPssBytes = processPssKiB.toLong() * 1024,
+            processPssBytes = processPssKiB * 1024,
             lowMemory = system.lowMemory,
         )
     }
 
     override fun processIs64Bit(): Boolean = Process.is64Bit()
+
+    private fun residentKiB(): Long? = try {
+        File("/proc/self/status").useLines { lines ->
+            lines.firstOrNull { it.startsWith("VmRSS:") }
+                ?.removePrefix("VmRSS:")
+                ?.trim()
+                ?.removeSuffix("kB")
+                ?.trim()
+                ?.toLongOrNull()
+                ?.takeIf { it > 0 }
+        }
+    } catch (_: Exception) {
+        null
+    }
 }
 
 internal class Pcv3AndroidResourceObservationReader internal constructor(

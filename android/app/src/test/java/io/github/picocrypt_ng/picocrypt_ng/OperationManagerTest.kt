@@ -2612,21 +2612,27 @@ class OperationManagerTest {
     }
 
     @Test
-    fun `PCV3 resource boundary failure stops only that generation and a later generation resets`() = runTest {
+    fun `PCV3 resource transient failure keeps the pump armed and a later generation resets`() = runTest {
         val first = ContractOperation("pcv3-resource-failed", pcv3WorkingSnapshot())
         val second = ContractOperation("pcv3-resource-next", pcv3WorkingSnapshot())
         val transport = SequencedContractTransport(ArrayDeque(listOf(first, second)))
         val lifecycle = lifecycleFor(transport)
-        val failedReader = RecordingResourceReader { null }
+        val observations = ArrayDeque<Pcv3AndroidResourceObservation?>(
+            listOf(null, null, resourceObservation(3_000L, false)),
+        )
+        val failedReader = RecordingResourceReader { observations.removeFirstOrNull() }
 
         lifecycle.start(pcv3Request(), "password".toCharArray(), pcv3ReceiptFile).getOrThrow()
-        first.installResourceChallenge(ContractResourceChallenge(first))
+        val challenge = ContractResourceChallenge(first)
+        first.installResourceChallenge(challenge)
         assertTrue(lifecycle.installResourceObservationReader(failedReader))
         lifecycle.refreshPcv3().getOrThrow()
         lifecycle.refreshPcv3().getOrThrow()
-        assertEquals("a null observation disables retries for the generation", 1, failedReader.calls)
+        assertEquals("a null observation is retried on the next refresh", 2, failedReader.calls)
+        lifecycle.refreshPcv3().getOrThrow()
+        assertEquals("the retry submits once an observation exists", 1, challenge.submitCalls)
         assertFalse(
-            "a stopped generation cannot be re-armed with another reader",
+            "an armed generation cannot be re-armed with another reader",
             lifecycle.installResourceObservationReader(
                 RecordingResourceReader { resourceObservation(3_500L, false) },
             ),
@@ -2651,7 +2657,7 @@ class OperationManagerTest {
     }
 
     @Test
-    fun `PCV3 resource accessor and submit failures are bounded without retries or terminal invention`() = runTest {
+    fun `PCV3 resource transient failures retry while stale boundaries stop without terminal invention`() = runTest {
         listOf<Throwable>(
             IllegalStateException("memory service failed"),
             NoClassDefFoundError("stale Android observation boundary"),
@@ -2666,10 +2672,14 @@ class OperationManagerTest {
 
             assertTrue(lifecycle.refreshPcv3().isSuccess)
             assertTrue(lifecycle.refreshPcv3().isSuccess)
-            assertEquals("failed reader must not be retried", 1, reader.calls)
+            assertEquals(
+                "transient reader failure retries, stale boundary stops",
+                if (failure is LinkageError) 1 else 2,
+                reader.calls,
+            )
             assertEquals(0, challenge.submitCalls)
             assertFalse(
-                "reader failure retires the generation's installation right",
+                "the generation's installation right is already consumed",
                 lifecycle.installResourceObservationReader(
                     RecordingResourceReader { resourceObservation(3_500L, false) },
                 ),
@@ -2692,9 +2702,13 @@ class OperationManagerTest {
             assertTrue(lifecycle.refreshPcv3().isSuccess)
             assertTrue(lifecycle.refreshPcv3().isSuccess)
             assertEquals(0, reader.calls)
-            assertEquals("failed accessor must not be retried", 1, operation.resourceAccesses)
+            assertEquals(
+                "transient accessor failure retries, stale boundary stops",
+                if (failure is LinkageError) 1 else 2,
+                operation.resourceAccesses,
+            )
             assertFalse(
-                "accessor failure retires the generation's installation right",
+                "the generation's installation right is already consumed",
                 lifecycle.installResourceObservationReader(
                     RecordingResourceReader { resourceObservation(3_500L, false) },
                 ),
@@ -2714,10 +2728,14 @@ class OperationManagerTest {
 
             assertTrue(lifecycle.refreshPcv3().isSuccess)
             assertTrue(lifecycle.refreshPcv3().isSuccess)
-            assertEquals("failed submission must not resample or retry", 1, reader.calls)
-            assertEquals(1, challenge.submitCalls)
+            assertEquals(
+                "refused submission resamples, stale boundary stops",
+                if (failure is LinkageError) 1 else 2,
+                reader.calls,
+            )
+            assertEquals(if (failure is LinkageError) 1 else 2, challenge.submitCalls)
             assertFalse(
-                "submit refusal retires the generation's installation right",
+                "the generation's installation right is already consumed",
                 lifecycle.installResourceObservationReader(
                     RecordingResourceReader { resourceObservation(3_500L, false) },
                 ),

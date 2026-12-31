@@ -551,8 +551,13 @@ internal class Pcv3Lifecycle(
 
     /**
      * One bounded transport step at the start of refresh. A missing challenge is
-     * ordinary and leaves the pump armed for a later KDF. Every other boundary
-     * refusal disables only this generation and never invents operation meaning.
+     * ordinary and leaves the pump armed for a later KDF. A transient boundary
+     * failure (no observation yet, a refused or expired submission) also leaves
+     * the pump armed: Go validates every observation and its challenge expires
+     * on its own, so retrying on the next refresh cannot grant admission, while
+     * disarming permanently turned one slow memory read into a certain
+     * resource-unknown refusal. Only a stale native boundary (LinkageError)
+     * disables this generation, and nothing here invents operation meaning.
      */
     private fun pumpResourceChallengeLocked(initial: State.Active): State.Active {
         val reader = initial.resourceObservationReader
@@ -569,7 +574,7 @@ internal class Pcv3Lifecycle(
             stop()
             throw error
         } catch (_: Exception) {
-            return stop()
+            return initial
         } catch (_: LinkageError) {
             return stop()
         } ?: return initial
@@ -580,22 +585,22 @@ internal class Pcv3Lifecycle(
             stop()
             throw error
         } catch (_: Exception) {
-            return stop()
+            return initial
         } catch (_: LinkageError) {
             return stop()
-        } ?: return stop()
+        } ?: return initial
 
-        val consumed = try {
+        return try {
             challenge.submit(observation)
+            initial
         } catch (error: CancellationException) {
             stop()
             throw error
         } catch (_: Exception) {
-            false
+            initial
         } catch (_: LinkageError) {
-            false
+            stop()
         }
-        return if (consumed) initial else stop()
     }
 
     /** Clears only the exact released terminal presentation named by the UI ticket. */

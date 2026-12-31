@@ -458,4 +458,7 @@
     <string name="vault_export_password">Export password</string>
     <string name="vault_error_body">Wrong password or damaged vault file. The file was not deleted.</string>
     <string name="text_from_vault">From vault</string>
+    <string name="spike_title">Device-bound key test (phase 0)</string>
+    <string name="spike_run">Run HPKE + Keystore test</string>
+    <string name="spike_failed">Test failed. See the phase 0 report.</string>
 </resources>

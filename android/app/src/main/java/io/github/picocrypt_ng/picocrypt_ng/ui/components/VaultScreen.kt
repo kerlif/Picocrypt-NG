@@ -39,7 +39,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.picocrypt_ng.picocrypt_ng.R
+import io.github.picocrypt_ng.picocrypt_ng.DeviceKeySpike
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.delay
 
 private const val IDLE_LOCK_MS = 2 * 60 * 1000L
@@ -94,6 +97,31 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     ) {
         if (state.busy) {
             CircularProgressIndicator()
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            var spikeResult by remember { mutableStateOf<String?>(null) }
+            var spikeBusy by remember { mutableStateOf(false) }
+            val scope = rememberCoroutineScope()
+            val spikeFailed = stringResource(R.string.spike_failed)
+            Text(stringResource(R.string.spike_title))
+            OutlinedButton(
+                onClick = {
+                    spikeBusy = true
+                    scope.launch {
+                        spikeResult = try {
+                            DeviceKeySpike.run()
+                        } catch (e: Exception) {
+                            spikeFailed + " (" + e.javaClass.simpleName + ")"
+                        }
+                        spikeBusy = false
+                    }
+                },
+                enabled = !spikeBusy,
+            ) {
+                Text(stringResource(R.string.spike_run))
+            }
+            spikeResult?.let { Text(it) }
         }
 
         when {

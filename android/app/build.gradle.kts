@@ -53,7 +53,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.picocrypt_ng.picocrypt_ng"
+        applicationId = "io.github.kerlif.picocrypt_text"
         minSdk = 26
         targetSdk = 36
         ndk {

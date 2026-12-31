@@ -466,6 +466,7 @@ class MainViewModelTest {
         assertEquals("password", request.factorPolicy)
         assertEquals("none", request.keyfileOrder)
         assertEquals(source, request.source)
+        assertEquals("normal", transfer.suggestedSaveName)
         assertTrue(request.keyfiles.isEmpty())
         assertSame(ownedPassword, transfer.password)
         assertNull(viewModel.takePcv3Operation(target, shortcutSelection = selection))
@@ -632,6 +633,7 @@ class MainViewModelTest {
                 assertEquals(hint, transfer.intent.d1SuiteHint)
                 assertEquals(wireHint, request.d1SuiteHint)
                 assertEquals("force-unverified-d1", request.mode)
+                assertNull("D1 output keeps the generic save name", transfer.suggestedSaveName)
                 assertEquals(wireHint, org.json.JSONObject(GoBridge.buildPcv3RequestJson(request)).getString("d1SuiteHint"))
                 assertNull(viewModel.formState.value.pcv3Intent)
             } finally {
@@ -830,7 +832,7 @@ class MainViewModelTest {
         assertEquals("plaintext comment", request.comment)
         assertEquals("paranoid", request.suite)
         assertTrue(request.payloadRS)
-        assertEquals("secret.txt.pcv", transfer.createName)
+        assertEquals("secret.txt.pcv", transfer.suggestedSaveName)
         assertSame("the mutable password owner must move rather than be copied", ownedPassword, transfer.password)
         assertArrayEquals("owned password".toCharArray(), transfer.password)
         assertTrue("the confirm buffer is zeroed on transfer", ownedConfirm.all { it == '\u0000' })
@@ -873,7 +875,7 @@ class MainViewModelTest {
             assertEquals("", viewModel.formState.value.comments)
             assertEquals("keyfiles", request.factorPolicy)
             assertEquals("unordered", request.keyfileOrder)
-            assertEquals("outer.bin", transfer.createName)
+            assertEquals("outer.bin", transfer.suggestedSaveName)
         }
     }
 
@@ -1192,7 +1194,7 @@ class MainViewModelTest {
         assertEquals(files.first(), request.source)
         assertEquals(listOf("/private/tree"), request.onlyFolders)
         assertTrue(request.compress)
-        assertEquals("tree.zip.pcv", transfer.createName)
+        assertEquals("tree.zip.pcv", transfer.suggestedSaveName)
         assertTrue(viewModel.formState.value.inputFiles.isEmpty())
         assertTrue(viewModel.formState.value.onlyFolders.isEmpty())
         assertFalse(viewModel.formState.value.isPcv3Creation)

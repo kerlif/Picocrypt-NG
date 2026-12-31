@@ -1307,6 +1307,69 @@ class OperationViewModelTest {
         }
 
     @Test
+    fun `PCV3 decrypted save uses transferred Normal name but recovery stays generic`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val decrypted = outputPcv3(
+                operationId = "op-save-decrypted-name",
+                generation = 61,
+                outcome = "success",
+                completionClass = "clean",
+            )
+            val decryptedRoute = FakePcv3Operations(
+                startResult = Result.success(decrypted),
+            )
+            val decryptedViewModel = OperationViewModel(decryptedRoute, RecordingPcv3Cleaner())
+            try {
+                decryptedViewModel.startPcv3(
+                    mockContext,
+                    pcv3Transfer(
+                        "password".toCharArray(),
+                        suggestedSaveName = "Screenshot_2026.jpg",
+                    ),
+                )
+                runCurrent()
+                assertEquals(
+                    "Screenshot_2026.jpg",
+                    decryptedViewModel.beginPcv3Save(decrypted.operationId, decrypted.generation),
+                )
+                decryptedViewModel.completePcv3Save(mockContext, null)
+                runCurrent()
+            } finally {
+                decryptedViewModel.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
+            }
+
+            val recovery = outputPcv3(
+                operationId = "op-save-recovery-name",
+                generation = 62,
+                outcome = "force-partial",
+                completionClass = "warning",
+                artifactMetadata = artifactMetadata("partial"),
+            )
+            val recoveryRoute = FakePcv3Operations(
+                startResult = Result.success(recovery),
+            )
+            val recoveryViewModel = OperationViewModel(recoveryRoute, RecordingPcv3Cleaner())
+            try {
+                recoveryViewModel.startPcv3(
+                    mockContext,
+                    pcv3Transfer(
+                        "password".toCharArray(),
+                        suggestedSaveName = "Screenshot_2026.jpg",
+                    ),
+                )
+                runCurrent()
+                assertEquals(
+                    "decrypted-output.pcv3-recovery",
+                    recoveryViewModel.beginPcv3Save(recovery.operationId, recovery.generation),
+                )
+                recoveryViewModel.completePcv3Save(mockContext, null)
+                runCurrent()
+            } finally {
+                recoveryViewModel.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
+            }
+        }
+
+    @Test
     fun `PCV3 artifact pages preserve decimal evidence and delayed work cannot outlive its exact ticket`() =
         runTest(mainDispatcherRule.testDispatcher) {
             val max = "18446744073709551615"
@@ -1894,6 +1957,7 @@ class OperationViewModelTest {
     private fun pcv3Transfer(
         password: CharArray,
         keyfiles: List<String> = emptyList(),
+        suggestedSaveName: String? = null,
     ): Pcv3OperationTransfer {
         val hasKeyfiles = keyfiles.isNotEmpty()
         return Pcv3OperationTransfer(
@@ -1916,6 +1980,7 @@ class OperationViewModelTest {
                 keyfiles = keyfiles,
             ),
             password = password,
+            suggestedSaveName = suggestedSaveName,
         )
     }
 

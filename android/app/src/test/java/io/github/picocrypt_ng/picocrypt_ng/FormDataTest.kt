@@ -419,6 +419,29 @@ class FormDataTest {
     }
 
     @Test
+    fun `decrypt save name sanitizes provider path and hostile characters`() {
+        assertEquals(
+            "photo_2026.jpg",
+            FormData.decryptedSaveName("../../photo:2026.jpg.pcv"),
+        )
+        assertEquals(
+            "photo_2026.jpg",
+            FormData.decryptedSaveName("..\\..\\photo\u202e2026.jpg.PCV"),
+        )
+        assertEquals("CON_.txt", FormData.decryptedSaveName("CON.txt.pcv"))
+        assertNull(FormData.decryptedSaveName("renamed-volume.bin"))
+        assertNull(FormData.decryptedSaveName(".pcv"))
+        assertNull(FormData.decryptedSaveName("../../.pcv"))
+    }
+
+    @Test
+    fun `decrypt save name caps utf8 bytes and preserves extension`() {
+        val name = requireNotNull(FormData.decryptedSaveName("é".repeat(200) + ".jpg.pcv"))
+        assertTrue(name.endsWith(".jpg"))
+        assertTrue(name.toByteArray(Charsets.UTF_8).size <= 255)
+    }
+
+    @Test
     fun `equals and hashCode reflect selection fields`() {
         // The selection model (inputFiles/onlyFolders/onlyFiles/selectionKind/
         // suggestedOutputName) is part of FormData's identity: two forms that differ only

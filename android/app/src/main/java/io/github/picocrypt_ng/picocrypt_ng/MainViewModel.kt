@@ -308,6 +308,14 @@ class MainViewModel(
                 d1SuiteHint = intent.d1SuiteHintCodeOrNull(),
             ),
             password = password,
+            // Normal containers conventionally carry `<original>.pcv`; D1
+            // names are manually chosen deniability metadata, so D1 output
+            // keeps the generic save suggestion instead of linking names.
+            suggestedSaveName = if (intent.format == Pcv3FormatIntent.NORMAL) {
+                FormData.decryptedSaveName(current.selectedFilename)
+            } else {
+                null
+            },
             providerSelection = receipt,
         )
 
@@ -424,7 +432,7 @@ class MainViewModel(
             request = request,
             password = password,
             providerSelection = owner.second,
-            createName = if (current.deniability) {
+            suggestedSaveName = if (current.deniability) {
                 current.selectedFilename
             } else {
                 current.suggestedOutputNameFor(OperationType.ENCRYPT)

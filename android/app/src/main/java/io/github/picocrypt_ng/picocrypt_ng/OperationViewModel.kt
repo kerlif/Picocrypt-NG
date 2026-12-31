@@ -184,7 +184,7 @@ class OperationViewModel internal constructor(
     private var currentPcv3Ticket: Pcv3Ticket? = pcv3Operations.presentation.value?.toTicket()
     private var pendingPcv3Save: Pcv3SaveTicket? = null
     private var pcv3SaveCompletion: Pcv3SaveTicket? = null
-    private var pcv3CreateName: String? = null
+    private var pcv3SuggestedSaveName: String? = null
     private var pendingPcv3Archive: Pcv3Ticket? = null
     private var pcv3ArchiveCompletion: Pcv3Ticket? = null
     private var pcv3OutputActionTicket: Pcv3Ticket? = null
@@ -229,7 +229,7 @@ class OperationViewModel internal constructor(
                 } else if (!pcv3StartPending && !pcv3Operations.busy.value) {
                     currentPcv3Ticket = null
                     _pcv3Intent.value = null
-                    pcv3CreateName = null
+                    pcv3SuggestedSaveName = null
                 }
                 if (!presentation.supportsArtifactTicket(pcv3ArtifactTicket)) {
                     invalidatePcv3ArtifactDetails()
@@ -264,7 +264,7 @@ class OperationViewModel internal constructor(
         pcv3StartPending = true
         _pcv3Busy.value = true
         _pcv3Intent.value = intent
-        pcv3CreateName = transfer.createName
+        pcv3SuggestedSaveName = transfer.suggestedSaveName
         _pcv3Error.value = null
         pendingPcv3CleanupError = null
 
@@ -358,10 +358,10 @@ class OperationViewModel internal constructor(
         val live = currentLivePcv3Output(operationId, generation) ?: return null
         val destination = live.pcv3SaveDestination() ?: return null
         pendingPcv3Save = Pcv3SaveTicket(live.toTicket(), destination)
-        return if (destination == Pcv3SaveDestination.CREATED_VOLUME) {
-            pcv3CreateName?.takeIf(String::isNotBlank) ?: destination.suggestedName
-        } else {
+        return if (destination == Pcv3SaveDestination.RECOVERY_ARTIFACT) {
             destination.suggestedName
+        } else {
+            pcv3SuggestedSaveName?.takeIf(String::isNotBlank) ?: destination.suggestedName
         }
     }
 
@@ -494,7 +494,7 @@ class OperationViewModel internal constructor(
         viewModelScope.launch {
             if (pcv3Operations.dismiss(operationId, generation)) {
                 _pcv3Intent.value = null
-                pcv3CreateName = null
+                pcv3SuggestedSaveName = null
                 currentPcv3Ticket = null
                 stopPcv3Polling()
                 publishPcv3Busy()

@@ -135,7 +135,7 @@ class Pcv3OperationTransfer internal constructor(
     internal val intent: Pcv3OperationIntent,
     internal val request: Pcv3StartRequest,
     internal val password: CharArray,
-    internal val createName: String? = null,
+    internal val suggestedSaveName: String? = null,
     internal val providerSelection: Pcv3ProviderSelection? = null,
 ) {
     override fun toString(): String = "Pcv3OperationTransfer([REDACTED])"
@@ -431,10 +431,73 @@ data class FormData(
         }
 
         private fun decryptedOutputName(filename: String): String =
-            if (filename.endsWith(".pcv", ignoreCase = true)) {
-                filename.dropLast(".pcv".length)
-            } else {
-                filename
+            decryptedSaveName(filename) ?: ""
+
+        /**
+         * Derives the plaintext save suggestion from a Normal volume's display
+         * name. PCV3 does not store the original filename, so only the
+         * conventional `<original>.pcv` container name can restore it. The
+         * provider-supplied name is untrusted: strip any path, replace
+         * destination-hostile/control characters, and cap the result at the
+         * common 255-byte filename limit while preserving the extension.
+         * SAF's CreateDocument provider resolves collisions in the folder the
+         * user chooses; this value is only the picker's initial suggestion.
+         */
+        internal fun decryptedSaveName(filename: String): String? {
+            val leaf = filename.substringAfterLast('/').substringAfterLast('\\')
+            if (!leaf.endsWith(".pcv", ignoreCase = true)) return null
+            var stem = leaf.dropLast(".pcv".length).map { char ->
+                if (char.code < 0x20 || char.code == 0x7f || char in "\\/:*?\"<>|" ||
+                    char in '\u202a'..'\u202e' || char in '\u2066'..'\u2069'
+                ) {
+                    '_'
+                } else {
+                    char
+                }
+            }.joinToString("").trimEnd(' ', '.')
+            if (stem.isBlank() || stem == "." || stem == "..") return null
+
+            val reservedBase = stem.substringBefore('.').uppercase()
+            if (reservedBase in RESERVED_DESTINATION_NAMES) {
+                stem = stem.replaceFirst(".", "_.").takeIf { '.' in stem } ?: "${stem}_"
             }
+
+            val dot = stem.lastIndexOf('.')
+            val extension = if (dot > 0) stem.substring(dot) else ""
+            if (extension.toByteArray(Charsets.UTF_8).size >= MAX_DESTINATION_NAME_BYTES) {
+                return truncateUtf8(stem, MAX_DESTINATION_NAME_BYTES).takeIf(String::isNotBlank)
+            }
+            val stemPart = if (dot > 0) stem.substring(0, dot) else stem
+            val truncatedStem = truncateUtf8(
+                stemPart,
+                MAX_DESTINATION_NAME_BYTES - extension.toByteArray(Charsets.UTF_8).size,
+            ).trimEnd(' ', '.')
+            return (truncatedStem + extension).takeIf { truncatedStem.isNotBlank() }
+        }
+
+        private fun truncateUtf8(value: String, maxBytes: Int): String {
+            var bytes = 0
+            var end = 0
+            while (end < value.length) {
+                val codePoint = Character.codePointAt(value, end)
+                val codePointBytes = when {
+                    codePoint < 0x80 -> 1
+                    codePoint < 0x800 -> 2
+                    codePoint < 0x10000 -> 3
+                    else -> 4
+                }
+                if (bytes + codePointBytes > maxBytes) break
+                bytes += codePointBytes
+                end += Character.charCount(codePoint)
+            }
+            return value.substring(0, end)
+        }
+
+        private const val MAX_DESTINATION_NAME_BYTES = 255
+        private val RESERVED_DESTINATION_NAMES = setOf(
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        )
     }
 }

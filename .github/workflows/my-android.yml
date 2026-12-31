@@ -44,7 +44,8 @@ jobs:
           ORG_GRADLE_PROJECT_PICOCRYPT_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           ORG_GRADLE_PROJECT_PICOCRYPT_REQUIRE_RELEASE_SIGNING: "true"
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/my.jks"
+          printf %s "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/my.jks"
+          keytool -list -keystore "$RUNNER_TEMP/my.jks" -storepass "$ORG_GRADLE_PROJECT_PICOCRYPT_KEYSTORE_PASSWORD" | grep -E 'Keystore type|mykey|PrivateKeyEntry' || true
           export ORG_GRADLE_PROJECT_PICOCRYPT_KEYSTORE_PATH="$RUNNER_TEMP/my.jks"
           export ORG_GRADLE_PROJECT_PICOCRYPT_VERSION_CODE="$GITHUB_RUN_NUMBER"
           export ORG_GRADLE_PROJECT_PICOCRYPT_VERSION_NAME="3.1-text.$GITHUB_RUN_NUMBER"

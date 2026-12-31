@@ -424,4 +424,22 @@
     <string name="legacy_v1_security_warning">Il formato v1 non autentica l’intestazione né il commento. Il commento potrebbe essere stato modificato. Cifrare di nuovo con PCV3.</string>
     <string name="legacy_v2_security_warning">Il formato v2 autentica l’intestazione solo con la password. I file chiave non contribuiscono all’autenticazione dell’intestazione. Cifrare di nuovo con PCV3.</string>
     <string name="selection_direct_archive">Spazio di archiviazione quasi esaurito. Disattivare «Negabilità plausibile» e «Comprimi» per elaborare questa cartella in streaming.</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_text">Text</string>
+    <string name="text_password_label">Password</string>
+    <string name="text_input_label">Text</string>
+    <string name="text_output_label">Result</string>
+    <string name="text_encrypt">Encrypt</string>
+    <string name="text_decrypt">Decrypt</string>
+    <string name="text_copy">Copy</string>
+    <string name="text_paste">Paste</string>
+    <string name="text_share">Share</string>
+    <string name="text_clear">Clear</string>
+    <string name="text_cancel">Cancel</string>
+    <string name="text_ok">OK</string>
+    <string name="text_confirm_title">Confirm password</string>
+    <string name="text_error_title">Cannot open</string>
+    <string name="text_error_body">Wrong password or altered message.</string>
+    <string name="text_clipboard_label">Encrypted text</string>
+    <string name="text_elapsed_ms">Took %1$d ms</string>
 </resources>

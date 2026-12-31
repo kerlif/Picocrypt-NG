@@ -43,9 +43,6 @@ import io.github.picocrypt_ng.picocrypt_ng.DeviceKeySpike
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import io.github.picocrypt_ng.picocrypt_ng.VaultEntry
 import io.github.picocrypt_ng.picocrypt_ng.VaultPassphrase
 import kotlinx.coroutines.delay
 
@@ -67,19 +64,9 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var entryName by remember { mutableStateOf("") }
     var entrySecret by remember { mutableStateOf("") }
     var showExport by remember { mutableStateOf(false) }
-    var exportKeyEntry by remember { mutableStateOf<VaultEntry?>(null) }
-    val exportKeyLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream")
-    ) { uri ->
-        val entry = exportKeyEntry
-        exportKeyEntry = null
-        if (uri != null && entry != null) {
-            val key = android.util.Base64.decode(entry.secret, android.util.Base64.NO_WRAP)
-            try {
-                context.contentResolver.openOutputStream(uri)?.use { it.write(key) }
-            } finally {
-                key.fill(0)
-            }
+    var showImport by remember { mutableStateOf(false) }
+    var importText by remember { mutableStateOf("") }
+    var importPassword by remember { mutableStateOf("") }
         }
     }
     var exportPassword by remember { mutableStateOf("") }
@@ -240,14 +227,6 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(if (entry.isFileKey) entry.name + " · " + stringResource(R.string.vault_filekey_type) else entry.name)
-                        if (entry.isFileKey) {
-                            TextButton(
-                                onClick = { exportKeyEntry = entry },
-                                enabled = !state.busy,
-                            ) {
-                                Text(stringResource(R.string.vault_filekey_export))
-                            }
-                        }
                         TextButton(
                             onClick = { viewModel.deleteEntry(index) },
                             enabled = !state.busy,
@@ -300,6 +279,12 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         enabled = !state.busy,
                     ) {
                         Text(stringResource(R.string.vault_export))
+                    }
+                    OutlinedButton(
+                        onClick = { showImport = true },
+                        enabled = !state.busy,
+                    ) {
+                        Text(stringResource(R.string.vault_import))
                     }
                     OutlinedButton(onClick = { viewModel.lock() }) {
                         Text(stringResource(R.string.vault_lock))
@@ -363,18 +348,73 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
         )
     }
 
-    exportKeyEntry?.let { entry ->
+
+    if (showImport) {
         AlertDialog(
-            onDismissRequest = { exportKeyEntry = null },
-            title = { Text(stringResource(R.string.vault_filekey_export)) },
-            text = { Text(stringResource(R.string.vault_filekey_export_warning)) },
+            onDismissRequest = { showImport = false },
+            title = { Text(stringResource(R.string.vault_import)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.vault_import_hint))
+                    OutlinedTextField(
+                        value = importText,
+                        onValueChange = { importText = it },
+                        label = { Text(stringResource(R.string.vault_import_text)) },
+                    )
+                    OutlinedTextField(
+                        value = importPassword,
+                        onValueChange = { importPassword = it },
+                        label = { Text(stringResource(R.string.vault_export_password)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                    )
+                }
+            },
             confirmButton = {
-                TextButton(onClick = { exportKeyLauncher.launch(entry.name + ".key") }) {
+                TextButton(
+                    onClick = {
+                        viewModel.previewImport(importText, importPassword)
+                        importText = ""
+                        importPassword = ""
+                        showImport = false
+                    },
+                    enabled = importText.isNotBlank() && importPassword.isNotEmpty(),
+                ) {
                     Text(stringResource(R.string.text_ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { exportKeyEntry = null }) {
+                TextButton(onClick = { showImport = false }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
+    }
+
+    state.importPreview?.let { preview ->
+        AlertDialog(
+            onDismissRequest = { viewModel.cancelImport() },
+            title = { Text(stringResource(R.string.vault_import_preview_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    preview.forEach { entry ->
+                        Text(
+                            if (entry.isFileKey) {
+                                entry.name + " · " + stringResource(R.string.vault_filekey_type)
+                            } else {
+                                entry.name
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.confirmImport() }) {
+                    Text(stringResource(R.string.vault_import_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.cancelImport() }) {
                     Text(stringResource(R.string.text_cancel))
                 }
             },

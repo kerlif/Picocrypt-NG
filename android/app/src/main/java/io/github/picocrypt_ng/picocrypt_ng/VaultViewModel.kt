@@ -27,6 +27,7 @@ data class VaultUiState(
     val busy: Boolean = false,
     val showError: Boolean = false,
     val exportText: String = "",
+    val importPreview: List<VaultEntry>? = null,
     val lastElapsedMs: Long? = null,
 )
 
@@ -42,6 +43,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<VaultUiState> = _state.asStateFlow()
 
     private var password: String = ""
+
+    // Decrypted import waiting for confirmation; never persisted or
+    // shown beyond names/types until the user confirms the merge.
+    private var pendingImport: List<VaultEntry>? = null
 
     var lastActivityMs: Long = System.currentTimeMillis()
         private set
@@ -135,6 +140,40 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Decrypts an encrypted vault export (3DNT1 or legacy PCTX1) under
+     * its export password and stages a preview. Nothing is saved until
+     * [confirmImport]; the other slot is never touched.
+     */
+    fun previewImport(exportText: String, exportPassword: String) {
+        if (_state.value.busy || !_state.value.unlocked ||
+            exportText.isBlank() || exportPassword.isEmpty()
+        ) return
+        runOperation {
+            val content = TextVaultBridge.openText(exportPassword, exportText.trim())
+            val entries = decodeEntries(content).filter { entry ->
+                entry.name.isNotBlank() && entry.secret.isNotEmpty() &&
+                    (entry.type == VaultEntry.TYPE_PASSWORD || entry.type == VaultEntry.TYPE_FILE_KEY)
+            }
+            if (entries.isEmpty()) throw IllegalStateException("empty import")
+            pendingImport = entries
+            _state.update { it.copy(importPreview = entries) }
+        }
+    }
+
+    fun confirmImport() {
+        val pending = pendingImport ?: return
+        pendingImport = null
+        _state.update { it.copy(importPreview = null) }
+        val merged = _state.value.entries + pending.filterNot { it in _state.value.entries }
+        persist(merged)
+    }
+
+    fun cancelImport() {
+        pendingImport = null
+        _state.update { it.copy(importPreview = null) }
+    }
+
     fun clearExport() {
         _state.update { it.copy(exportText = "") }
     }
@@ -144,6 +183,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun lock() {
+        pendingImport = null
         TextVaultBridge.clearVaultKeyfile()
         password = ""
         _state.value = VaultUiState(exists = store.exists())

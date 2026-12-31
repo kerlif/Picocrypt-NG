@@ -474,9 +474,7 @@
     <string name="keyfile_from_vault">keyfile من الخزنة</string>
     <string name="vault_filekey_type">مفتاح ملفات</string>
     <string name="vault_filekey_generate">توليد مفتاح ملفات</string>
-    <string name="vault_filekey_export">تصدير keyfile</string>
-    <string name="vault_filekey_export_warning">هذا يكتب المفتاح الخام خارج التطبيق. أي شخص عنده هذا الملف يقدر يفك الملفات المحمية به. واصل فقط للنسخ الاحتياطي أو الفك على الحاسوب.</string>
-    <string name="vault_filekey_loss_warning">ضياع هذا المفتاح يعني ضياع كل ملف محمي به. صدّر keyfile احتياطيًا إن احتجته.</string>
+    <string name="vault_filekey_loss_warning">ضياع هذا المفتاح يعني ضياع كل ملف محمي به. احتفظ بتصدير مشفر للخزنة كنسخة احتياطية.</string>
     <string name="text_from_vault">من الخزنة</string>
     <string name="spike_title">اختبار المفتاح المرتبط بالجهاز (المرحلة 0)</string>
     <string name="spike_run">شغّل اختبار HPKE + Keystore</string>
@@ -484,4 +482,9 @@
     <string name="vault_generate_passphrase">ولّد عبارة من 6 كلمات</string>
     <string name="vault_generated_hint">اكتب هذه العبارة في مكان آمن. هي كلمة سر خزنتك؛ لا يوجد استرجاع.</string>
     <string name="vault_password_too_short">كلمة سر الخزنة يجب أن تكون 16 حرفًا على الأقل. ولّد عبارة من 6 كلمات أو اكتب أطول.</string>
+    <string name="vault_import">استيراد</string>
+    <string name="vault_import_hint">الصق تصدير خزنة مشفرًا (3DNT1 أو PCTX1) وأدخل كلمة سر التصدير. تندمج العناصر في الخانة المفتوحة حاليًا فقط.</string>
+    <string name="vault_import_text">التصدير المشفر</string>
+    <string name="vault_import_preview_title">استيراد هذه العناصر؟</string>
+    <string name="vault_import_confirm">استيراد</string>
 </resources>

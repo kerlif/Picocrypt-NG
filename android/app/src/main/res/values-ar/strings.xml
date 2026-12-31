@@ -436,4 +436,22 @@
     <string name="legacy_v1_security_warning">الصيغة القديمة v1 لا تصادق على الترويسة أو التعليق. ربما عُدّل التعليق. أعد التشفير بصيغة PCV3.</string>
     <string name="legacy_v2_security_warning">تصادق الصيغة القديمة v2 على الترويسة باستخدام كلمة المرور فقط. لا تُستخدم ملفات المفاتيح في مصادقة الترويسة. أعد التشفير بصيغة PCV3.</string>
     <string name="selection_direct_archive">مساحة التخزين قليلة. عطّل «الإنكار المعقول» و«ضغط» لمعالجة هذا المجلد مباشرة.</string>
+    <string name="tab_files">ملفات</string>
+    <string name="tab_text">نص</string>
+    <string name="text_password_label">كلمة السر</string>
+    <string name="text_input_label">النص</string>
+    <string name="text_output_label">الناتج</string>
+    <string name="text_encrypt">تشفير</string>
+    <string name="text_decrypt">فك</string>
+    <string name="text_copy">نسخ</string>
+    <string name="text_paste">لصق</string>
+    <string name="text_share">مشاركة</string>
+    <string name="text_clear">مسح</string>
+    <string name="text_cancel">إلغاء</string>
+    <string name="text_ok">حسنًا</string>
+    <string name="text_confirm_title">أكّد كلمة السر</string>
+    <string name="text_error_title">ما قدرناش نفتحو</string>
+    <string name="text_error_body">كلمة سر غلط أو رسالة معدّلة.</string>
+    <string name="text_clipboard_label">نص مشفر</string>
+    <string name="text_elapsed_ms">استغرق %1$d مللي ثانية</string>
 </resources>

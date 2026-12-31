@@ -11,7 +11,14 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class VaultEntry(val name: String, val secret: String)
+data class VaultEntry(val name: String, val secret: String, val type: String = TYPE_PASSWORD) {
+    val isFileKey: Boolean get() = type == TYPE_FILE_KEY
+
+    companion object {
+        const val TYPE_PASSWORD = "password"
+        const val TYPE_FILE_KEY = "filekey"
+    }
+}
 
 data class VaultUiState(
     val exists: Boolean = false,
@@ -86,6 +93,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         persist(_state.value.entries + VaultEntry(name.trim(), secret))
     }
 
+    /** Generates a 32-byte CSPRNG file key entry (Base64 in the slot). */
+    fun addFileKey(name: String) {
+        if (name.isBlank()) return
+        val key = ByteArray(32)
+        java.security.SecureRandom().nextBytes(key)
+        val encoded = android.util.Base64.encodeToString(key, android.util.Base64.NO_WRAP)
+        key.fill(0)
+        persist(_state.value.entries + VaultEntry(name.trim(), encoded, VaultEntry.TYPE_FILE_KEY))
+    }
+
     fun deleteEntry(index: Int) {
         persist(_state.value.entries.filterIndexed { i, _ -> i != index })
     }
@@ -118,6 +135,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun lock() {
+        TextVaultBridge.clearVaultKeyfile()
         password = ""
         _state.value = VaultUiState(exists = store.exists())
     }
@@ -147,7 +165,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 array.put(
                     JSONObject()
                         .put("name", entry.name)
-                        .put("secret", entry.secret),
+                        .put("secret", entry.secret)
+                        .put("type", entry.type),
                 )
             }
             return JSONObject().put("entries", array).toString()
@@ -157,7 +176,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             val array = JSONObject(content).optJSONArray("entries") ?: return emptyList()
             return List(array.length()) { i ->
                 val obj = array.getJSONObject(i)
-                VaultEntry(obj.optString("name"), obj.optString("secret"))
+                VaultEntry(obj.optString("name"), obj.optString("secret"), obj.optString("type", VaultEntry.TYPE_PASSWORD))
             }
         }
 

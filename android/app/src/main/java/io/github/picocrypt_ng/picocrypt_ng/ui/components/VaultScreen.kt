@@ -43,6 +43,9 @@ import io.github.picocrypt_ng.picocrypt_ng.DeviceKeySpike
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import io.github.picocrypt_ng.picocrypt_ng.VaultEntry
 import kotlinx.coroutines.delay
 
 private const val IDLE_LOCK_MS = 2 * 60 * 1000L
@@ -63,6 +66,21 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var entryName by remember { mutableStateOf("") }
     var entrySecret by remember { mutableStateOf("") }
     var showExport by remember { mutableStateOf(false) }
+    var exportKeyEntry by remember { mutableStateOf<VaultEntry?>(null) }
+    val exportKeyLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val entry = exportKeyEntry
+        exportKeyEntry = null
+        if (uri != null && entry != null) {
+            val key = android.util.Base64.decode(entry.secret, android.util.Base64.NO_WRAP)
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(key) }
+            } finally {
+                key.fill(0)
+            }
+        }
+    }
     var exportPassword by remember { mutableStateOf("") }
 
     // FLAG_SECURE for this tab is owned centrally by MainActivity's
@@ -199,7 +217,15 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(entry.name)
+                        Text(if (entry.isFileKey) entry.name + " · " + stringResource(R.string.vault_filekey_type) else entry.name)
+                        if (entry.isFileKey) {
+                            TextButton(
+                                onClick = { exportKeyEntry = entry },
+                                enabled = !state.busy,
+                            ) {
+                                Text(stringResource(R.string.vault_filekey_export))
+                            }
+                        }
                         TextButton(
                             onClick = { viewModel.deleteEntry(index) },
                             enabled = !state.busy,
@@ -235,6 +261,16 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.vault_add))
+                }
+                OutlinedButton(
+                    onClick = {
+                        viewModel.addFileKey(entryName)
+                        entryName = ""
+                    },
+                    enabled = !state.busy && entryName.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.vault_filekey_generate))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
@@ -299,6 +335,24 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
             },
             dismissButton = {
                 TextButton(onClick = { showExport = false }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
+    }
+
+    exportKeyEntry?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { exportKeyEntry = null },
+            title = { Text(stringResource(R.string.vault_filekey_export)) },
+            text = { Text(stringResource(R.string.vault_filekey_export_warning)) },
+            confirmButton = {
+                TextButton(onClick = { exportKeyLauncher.launch(entry.name + ".key") }) {
+                    Text(stringResource(R.string.text_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { exportKeyEntry = null }) {
                     Text(stringResource(R.string.text_cancel))
                 }
             },

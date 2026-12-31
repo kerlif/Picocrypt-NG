@@ -471,6 +471,12 @@
     <string name="vault_export_label">الخزنة المصدرة (PCTX1)</string>
     <string name="vault_export_password">كلمة سر التصدير</string>
     <string name="vault_error_body">كلمة سر خاطئة أو ملف خزنة تالف. لم يُحذف الملف.</string>
+    <string name="keyfile_from_vault">keyfile من الخزنة</string>
+    <string name="vault_filekey_type">مفتاح ملفات</string>
+    <string name="vault_filekey_generate">توليد مفتاح ملفات</string>
+    <string name="vault_filekey_export">تصدير keyfile</string>
+    <string name="vault_filekey_export_warning">هذا يكتب المفتاح الخام خارج التطبيق. أي شخص عنده هذا الملف يقدر يفك الملفات المحمية به. واصل فقط للنسخ الاحتياطي أو الفك على الحاسوب.</string>
+    <string name="vault_filekey_loss_warning">ضياع هذا المفتاح يعني ضياع كل ملف محمي به. صدّر keyfile احتياطيًا إن احتجته.</string>
     <string name="text_from_vault">من الخزنة</string>
     <string name="spike_title">اختبار المفتاح المرتبط بالجهاز (المرحلة 0)</string>
     <string name="spike_run">شغّل اختبار HPKE + Keystore</string>

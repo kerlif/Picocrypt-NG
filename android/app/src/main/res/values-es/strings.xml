@@ -445,6 +445,12 @@
     <string name="vault_export_label">Exported vault (PCTX1)</string>
     <string name="vault_export_password">Export password</string>
     <string name="vault_error_body">Wrong password or damaged vault file. The file was not deleted.</string>
+    <string name="keyfile_from_vault">Keyfile from vault</string>
+    <string name="vault_filekey_type">file key</string>
+    <string name="vault_filekey_generate">Generate file key</string>
+    <string name="vault_filekey_export">Export keyfile</string>
+    <string name="vault_filekey_export_warning">This writes the raw key outside the app. Anyone with this file can decrypt files protected by it. Continue only for backup or desktop decryption.</string>
+    <string name="vault_filekey_loss_warning">Losing this key means losing every file protected by it. Export a backup keyfile if you need one.</string>
     <string name="text_from_vault">From vault</string>
     <string name="spike_title">Device-bound key test (phase 0)</string>
     <string name="spike_run">Run HPKE + Keystore test</string>

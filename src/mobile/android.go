@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 )
@@ -54,6 +55,57 @@ const (
 	pcv3BridgeKeyfileUnavailable   = "PCV3_BRIDGE_KEYFILE_UNAVAILABLE"
 	pcv3BridgeOperationUnavailable = "PCV3_BRIDGE_OPERATION_UNAVAILABLE"
 )
+
+// vaultKeyfileSentinel is the keyfiles-array entry meaning "the pending
+// vault file key, from memory". It is not a path and is never opened.
+const vaultKeyfileSentinel = "3dn-vault-keyfile"
+
+var pendingVaultKey struct {
+	sync.Mutex
+	key []byte
+}
+
+// SetVaultKeyfile arms the one-shot in-memory vault file key for the next
+// PCV3 operation whose keyfiles list contains the sentinel. The slice is
+// wiped before returning; the stored copy is wiped when consumed or cleared.
+func SetVaultKeyfile(key []byte) bool {
+	defer secret.SecureZero(key)
+	if len(key) != 32 {
+		return false
+	}
+	pendingVaultKey.Lock()
+	defer pendingVaultKey.Unlock()
+	secret.SecureZero(pendingVaultKey.key)
+	pendingVaultKey.key = append([]byte(nil), key...)
+	return true
+}
+
+// ClearVaultKeyfile drops any armed vault file key.
+func ClearVaultKeyfile() {
+	pendingVaultKey.Lock()
+	defer pendingVaultKey.Unlock()
+	secret.SecureZero(pendingVaultKey.key)
+	pendingVaultKey.key = nil
+}
+
+func takeVaultKeyfile() []byte {
+	pendingVaultKey.Lock()
+	defer pendingVaultKey.Unlock()
+	key := pendingVaultKey.key
+	pendingVaultKey.key = nil
+	return key
+}
+
+// wipeReadCloser zeroes its backing bytes on Close.
+type wipeReadCloser struct {
+	*bytes.Reader
+	backing []byte
+}
+
+func (w *wipeReadCloser) Close() error {
+	secret.SecureZero(w.backing)
+	return nil
+}
 
 type pcv3Envelope struct {
 	providerPaths                      bool
@@ -225,28 +277,32 @@ func startPCV3(requestJSON string, password []byte, copies PCV3StagedCopies, sel
 		}
 	}
 
-	keyfiles := make([]*os.File, 0, len(envelope.keyfiles))
-	for _, path := range envelope.keyfiles {
-		keyfile, openErr := openPCV3Regular(path)
-		if openErr != nil {
-			closePCV3Files(keyfiles)
-			return newPCV3StartResult(pcv3BridgeKeyfileUnavailable, nil)
-		}
-		keyfiles = append(keyfiles, keyfile)
-	}
-	ownedKeyfiles := true
+	readers := make([]*pcv3operation.KeyfileReader, 0, len(envelope.keyfiles))
+	ownedReaders := true
 	defer func() {
-		if ownedKeyfiles {
-			closePCV3Files(keyfiles)
+		if ownedReaders {
+			for _, reader := range readers {
+				_ = reader.Close()
+			}
 		}
 	}()
-
-	readers := make([]*pcv3operation.KeyfileReader, len(keyfiles))
-	for index, keyfile := range keyfiles {
-		readers[index] = pcv3operation.OwnKeyfileReader(keyfile)
-		keyfiles[index] = nil
+	for _, path := range envelope.keyfiles {
+		if path == vaultKeyfileSentinel {
+			key := takeVaultKeyfile()
+			if key == nil {
+				return newPCV3StartResult(pcv3BridgeKeyfileUnavailable, nil)
+			}
+			readers = append(readers, pcv3operation.OwnKeyfileReader(
+				&wipeReadCloser{Reader: bytes.NewReader(key), backing: key}))
+			continue
+		}
+		keyfile, openErr := openPCV3Regular(path)
+		if openErr != nil {
+			return newPCV3StartResult(pcv3BridgeKeyfileUnavailable, nil)
+		}
+		readers = append(readers, pcv3operation.OwnKeyfileReader(keyfile))
 	}
-	ownedKeyfiles = false
+	ownedReaders = false
 
 	factors := pcv3operation.NewPinnedFactorRequest(envelope.factorPolicy, envelope.keyfileMode, passwordCopy)
 	factors.Keyfiles = readers

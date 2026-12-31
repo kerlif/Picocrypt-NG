@@ -232,6 +232,7 @@ private fun Pcv3KeyfileInputs(viewModel: MainViewModel, shortcut: Pcv3NormalFact
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (shortcut == null) {
             AddKeyfile(viewModel)
+            AddVaultKeyfile(viewModel)
         } else {
             Text(stringResource(R.string.pcv3_keyfile_shortcut_count, count, shortcut.keyfileCount))
             Text(stringResource(
@@ -239,6 +240,7 @@ private fun Pcv3KeyfileInputs(viewModel: MainViewModel, shortcut: Pcv3NormalFact
                 else R.string.pcv3_keyfile_order_any,
             ))
             AddKeyfile(viewModel, R.string.pcv3_add_keyfile, enabled = count < shortcut.keyfileCount)
+            AddVaultKeyfile(viewModel, enabled = count < shortcut.keyfileCount)
         }
         if (formData.hasKeyfiles) {
             KeyfileNames(viewModel, numbered = shortcut?.keyfilesOrdered == true)

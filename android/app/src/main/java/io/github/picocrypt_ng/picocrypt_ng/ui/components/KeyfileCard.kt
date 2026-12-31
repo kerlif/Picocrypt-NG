@@ -43,6 +43,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import io.github.picocrypt_ng.picocrypt_ng.readKeyfileDisplayName
 import io.github.picocrypt_ng.picocrypt_ng.R
+import io.github.picocrypt_ng.picocrypt_ng.TextVaultBridge
+import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 
 private val keyfileMutationMutex = Mutex()
@@ -122,6 +127,66 @@ fun AddKeyfile(
 }
 
 
+/**
+ * Adds a vault file key as a keyfile, from memory only: the bytes are armed
+ * in the Go bridge and consumed by the next PCV3 operation; no temp file is
+ * written. Shown only while the vault is unlocked with a file key entry.
+ */
+@Composable
+fun AddVaultKeyfile(viewModel: MainViewModel, enabled: Boolean = true) {
+    val vaultViewModel: VaultViewModel = viewModel()
+    val vaultState by vaultViewModel.state.collectAsState()
+    val formData by viewModel.formState.collectAsState()
+    val fileKeys = vaultState.entries.filter { it.isFileKey }
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+    if (!vaultState.unlocked || fileKeys.isEmpty()) return
+    if (formData.keyfileFilenames.any { it.internalPath == VAULT_KEYFILE_SENTINEL }) return
+    Button(
+        onClick = { showPicker = true },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled && !formData.keyfileMutationPending && !formData.legacyStartPending,
+    ) {
+        Text(stringResource(R.string.keyfile_from_vault))
+    }
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text(stringResource(R.string.keyfile_from_vault)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.vault_filekey_loss_warning))
+                    fileKeys.forEach { entry ->
+                        TextButton(onClick = {
+                            showPicker = false
+                            val selection = formData.selectionGeneration
+                            val mutation = viewModel.beginKeyfileMutation(selection)
+                                ?: return@TextButton
+                            val key = android.util.Base64.decode(
+                                entry.secret, android.util.Base64.NO_WRAP)
+                            val armed = TextVaultBridge.setVaultKeyfile(key)
+                            viewModel.finishKeyfileMutation(
+                                selection, mutation,
+                                added = if (armed) KeyfileInfo(
+                                    VAULT_KEYFILE_SENTINEL, entry.name) else null,
+                            )
+                        }) {
+                            Text(entry.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
+    }
+}
+
+const val VAULT_KEYFILE_SENTINEL = "3dn-vault-keyfile"
+
 @Composable
 fun ClearKeyfiles(viewModel: MainViewModel) {
     ClearKeyfiles(viewModel, FileCopyService::cleanupKeyfiles)
@@ -146,6 +211,7 @@ internal fun ClearKeyfiles(
                     try {
                         withKeyfileMutation {
                             if (!viewModel.ownsKeyfileMutation(selection, mutation)) return@withKeyfileMutation
+                            io.github.picocrypt_ng.picocrypt_ng.TextVaultBridge.clearVaultKeyfile()
                             val cleared = cleanupKeyfiles(context)
                             val error = if (cleared) null else AppError.FileError.DeleteFailed(
                                     userMessage = deleteFailedMessage,
@@ -252,6 +318,7 @@ fun KeyfileCard(viewModel: MainViewModel, modifier: Modifier = Modifier) {
                         .padding(8.dp)
                 ) {
                     AddKeyfile(viewModel)
+                    AddVaultKeyfile(viewModel)
                     if (formData.keyfileFilenames.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         RequireOrder(viewModel)

@@ -16,6 +16,17 @@ import mobile.Mobile
 object TextVaultBridge {
     private val mutex = Mutex()
 
+    /** Arms the one-shot in-memory vault file key; wipes [key]. */
+    fun setVaultKeyfile(key: ByteArray): Boolean = try {
+        Mobile.setVaultKeyfile(key)
+    } finally {
+        key.fill(0)
+    }
+
+    fun clearVaultKeyfile() {
+        Mobile.clearVaultKeyfile()
+    }
+
     suspend fun sealText(password: String, plaintext: String): String =
         mutex.withLock {
             withContext(Dispatchers.Default) {

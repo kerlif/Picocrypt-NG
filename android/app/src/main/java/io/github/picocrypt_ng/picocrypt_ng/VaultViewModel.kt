@@ -55,7 +55,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun create(newPassword: String, decoyPassword: String?) {
-        if (_state.value.busy || newPassword.isEmpty()) return
+        if (_state.value.busy) return
+        // Creation-only policy: short vault passwords are refused for
+        // both slots. Unlock has no minimum, so existing vaults with
+        // shorter passwords still open.
+        if (!VaultPassphrase.isAcceptable(newPassword) ||
+            (!decoyPassword.isNullOrEmpty() && !VaultPassphrase.isAcceptable(decoyPassword))
+        ) {
+            _state.update { it.copy(showError = true) }
+            return
+        }
         if (decoyPassword != null && decoyPassword == newPassword) {
             _state.update { it.copy(showError = true) }
             return

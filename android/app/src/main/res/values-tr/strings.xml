@@ -465,4 +465,7 @@
     <string name="spike_title">Device-bound key test (phase 0)</string>
     <string name="spike_run">Run HPKE + Keystore test</string>
     <string name="spike_failed">Test failed. See the phase 0 report.</string>
+    <string name="vault_generate_passphrase">Generate 6-word passphrase</string>
+    <string name="vault_generated_hint">Write this passphrase down somewhere safe. It is your vault password; there is no recovery.</string>
+    <string name="vault_password_too_short">Vault password must be at least 16 characters. Generate a 6-word passphrase or type a longer one.</string>
 </resources>

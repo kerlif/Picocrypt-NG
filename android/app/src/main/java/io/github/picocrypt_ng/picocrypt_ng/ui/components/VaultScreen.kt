@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import io.github.picocrypt_ng.picocrypt_ng.VaultEntry
+import io.github.picocrypt_ng.picocrypt_ng.VaultPassphrase
 import kotlinx.coroutines.delay
 
 private const val IDLE_LOCK_MS = 2 * 60 * 1000L
@@ -82,6 +83,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
         }
     }
     var exportPassword by remember { mutableStateOf("") }
+    var generatedPassphrase by remember { mutableStateOf("") }
 
     // FLAG_SECURE for this tab is owned centrally by MainActivity's
     // pager-level decision; this screen must not add or clear it.
@@ -145,6 +147,24 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
         when {
             !state.exists -> {
                 Text(stringResource(R.string.vault_create_hint))
+                OutlinedButton(
+                    onClick = {
+                        generatedPassphrase = VaultPassphrase.generate()
+                        password = generatedPassphrase
+                        confirmation = generatedPassphrase
+                    },
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.vault_generate_passphrase))
+                }
+                if (generatedPassphrase.isNotEmpty()) {
+                    Text(generatedPassphrase)
+                    Text(stringResource(R.string.vault_generated_hint))
+                }
+                if (password.isNotEmpty() && !VaultPassphrase.isAcceptable(password)) {
+                    Text(stringResource(R.string.vault_password_too_short))
+                }
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
@@ -179,9 +199,11 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                             password = ""
                             confirmation = ""
                             decoyPassword = ""
+                            generatedPassphrase = ""
                         }
                     },
-                    enabled = !state.busy && password.isNotEmpty() && password == confirmation,
+                    enabled = !state.busy && VaultPassphrase.isAcceptable(password) && password == confirmation &&
+                        (decoyPassword.isEmpty() || VaultPassphrase.isAcceptable(decoyPassword)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.vault_create))

@@ -481,4 +481,7 @@
     <string name="spike_title">اختبار المفتاح المرتبط بالجهاز (المرحلة 0)</string>
     <string name="spike_run">شغّل اختبار HPKE + Keystore</string>
     <string name="spike_failed">فشل الاختبار. راجع تقرير المرحلة 0.</string>
+    <string name="vault_generate_passphrase">ولّد عبارة من 6 كلمات</string>
+    <string name="vault_generated_hint">اكتب هذه العبارة في مكان آمن. هي كلمة سر خزنتك؛ لا يوجد استرجاع.</string>
+    <string name="vault_password_too_short">كلمة سر الخزنة يجب أن تكون 16 حرفًا على الأقل. ولّد عبارة من 6 كلمات أو اكتب أطول.</string>
 </resources>

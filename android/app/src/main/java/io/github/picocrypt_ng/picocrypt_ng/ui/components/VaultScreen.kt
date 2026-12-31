@@ -1,12 +1,10 @@
 package io.github.picocrypt_ng.picocrypt_ng.ui.components
 
-import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
-import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,7 +39,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.picocrypt_ng.picocrypt_ng.R
-import io.github.picocrypt_ng.picocrypt_ng.SettingsRepository
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.delay
 
@@ -65,18 +62,9 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var showExport by remember { mutableStateOf(false) }
     var exportPassword by remember { mutableStateOf("") }
 
-    DisposableEffect(Unit) {
-        val activity = context as? Activity
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        viewModel.refreshExists()
-        onDispose {
-            val keepSecure = SettingsRepository.getInstance(context.applicationContext)
-                .screenshotProtectionEnabled.value
-            if (!keepSecure) {
-                activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            }
-        }
-    }
+    // FLAG_SECURE for this tab is owned centrally by MainActivity's
+    // pager-level decision; this screen must not add or clear it.
+    LaunchedEffect(Unit) { viewModel.refreshExists() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

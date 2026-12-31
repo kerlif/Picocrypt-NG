@@ -1,13 +1,11 @@
 package io.github.picocrypt_ng.picocrypt_ng.ui.components
 
-import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
-import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +42,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.picocrypt_ng.picocrypt_ng.R
-import io.github.picocrypt_ng.picocrypt_ng.SettingsRepository
 import io.github.picocrypt_ng.picocrypt_ng.TextViewModel
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.delay
@@ -70,19 +67,8 @@ fun TextScreen(
     val vaultState by vaultViewModel.state.collectAsState()
     var showVaultPicker by remember { mutableStateOf(false) }
 
-    // FLAG_SECURE is mandatory on this screen, whatever the files-tab
-    // screenshot setting says; restore that setting on the way out.
-    DisposableEffect(Unit) {
-        val activity = context as? Activity
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose {
-            val keepSecure = SettingsRepository.getInstance(context.applicationContext)
-                .screenshotProtectionEnabled.value
-            if (!keepSecure) {
-                activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            }
-        }
-    }
+    // FLAG_SECURE for this tab is owned centrally by MainActivity's
+    // pager-level decision; this screen must not add or clear it.
 
     // Lock when the app goes to background.
     val lifecycleOwner = LocalLifecycleOwner.current

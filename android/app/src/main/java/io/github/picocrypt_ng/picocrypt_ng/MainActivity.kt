@@ -28,17 +28,16 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
@@ -96,8 +95,7 @@ class MainActivity : ComponentActivity() {
             }
 
             requestNotificationPermissionIfNeeded()
-            showMainContent()
-            observeScreenshotProtection(settingsRepository)
+            showMainContent(settingsRepository)
         }
     }
 
@@ -114,7 +112,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun showMainContent() {
+    private fun showMainContent(settingsRepository: SettingsRepository) {
         setContent {
             PicocryptNGTheme {
                 Scaffold { innerPadding ->
@@ -123,6 +121,32 @@ class MainActivity : ComponentActivity() {
                         // single source of truth for the selected tab.
                         val pagerState = rememberPagerState(pageCount = { 3 })
                         val scope = rememberCoroutineScope()
+                        val filesScreenshotProtection by
+                            settingsRepository.screenshotProtectionEnabled.collectAsState()
+                        // FLAG_SECURE has exactly one owner: this pager-level
+                        // decision. Text/Vault are secure whenever either is
+                        // current, settling, or even partially visible during
+                        // a swipe; the Files toggle applies only once Files is
+                        // fully settled and nothing else can be on screen.
+                        // Per-screen DisposableEffects and a separate settings
+                        // collector both cleared the flag while a sensitive
+                        // page was visible (adjacent-page dispose and the
+                        // collector re-emitting false on STARTED), which let
+                        // a screenshot through once.
+                        val secureWindow = screenshotSecureWindow(
+                            filesProtectionEnabled = filesScreenshotProtection,
+                            currentPage = pagerState.currentPage,
+                            settledPage = pagerState.settledPage,
+                            isScrollInProgress = pagerState.isScrollInProgress,
+                            currentPageOffsetFraction = pagerState.currentPageOffsetFraction,
+                        )
+                        SideEffect {
+                            if (secureWindow) {
+                                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            } else {
+                                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            }
+                        }
                         TabRow(selectedTabIndex = pagerState.currentPage) {
                             Tab(
                                 selected = pagerState.currentPage == 0,
@@ -156,20 +180,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun observeScreenshotProtection(settingsRepository: SettingsRepository) {
-        // Apply runtime toggles of the screenshot-protection setting to the activity window.
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                settingsRepository.screenshotProtectionEnabled.collect { secure ->
-                    if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
-        }
-    }
 }
 
 
+
+/**
+ * Whether the activity window must carry FLAG_SECURE. The Files toggle
+ * governs only a fully settled Files page; any other page, any scroll in
+ * progress, or any nonzero page offset means Text or Vault is or may be
+ * partially visible, so the window stays secure regardless of the toggle.
+ */
+internal fun screenshotSecureWindow(
+    filesProtectionEnabled: Boolean,
+    currentPage: Int,
+    settledPage: Int,
+    isScrollInProgress: Boolean,
+    currentPageOffsetFraction: Float,
+): Boolean {
+    val filesFullySettled = currentPage == 0 && settledPage == 0 &&
+        !isScrollInProgress && currentPageOffsetFraction == 0f
+    return filesProtectionEnabled || !filesFullySettled
+}
 
 @Composable
 fun MainLayout() {

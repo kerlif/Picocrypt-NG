@@ -416,4 +416,22 @@
     <string name="legacy_v1_security_warning">รูปแบบเก่า v1 ไม่ตรวจสอบความแท้จริงของส่วนหัวหรือความคิดเห็น ความคิดเห็นอาจถูกเปลี่ยนแปลง โปรดเข้ารหัสใหม่ด้วย PCV3</string>
     <string name="legacy_v2_security_warning">รูปแบบเก่า v2 ใช้รหัสผ่านเท่านั้นเพื่อตรวจสอบความแท้จริงของส่วนหัว ไฟล์กุญแจไม่มีส่วนในการตรวจสอบส่วนหัว โปรดเข้ารหัสใหม่ด้วย PCV3</string>
     <string name="selection_direct_archive">พื้นที่จัดเก็บเหลือน้อย ปิด “ปฏิเสธได้อย่างสมเหตุสมผล” และ “บีบอัด” เพื่อประมวลผลโฟลเดอร์นี้แบบสตรีม</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_text">Text</string>
+    <string name="text_password_label">Password</string>
+    <string name="text_input_label">Text</string>
+    <string name="text_output_label">Result</string>
+    <string name="text_encrypt">Encrypt</string>
+    <string name="text_decrypt">Decrypt</string>
+    <string name="text_copy">Copy</string>
+    <string name="text_paste">Paste</string>
+    <string name="text_share">Share</string>
+    <string name="text_clear">Clear</string>
+    <string name="text_cancel">Cancel</string>
+    <string name="text_ok">OK</string>
+    <string name="text_confirm_title">Confirm password</string>
+    <string name="text_error_title">Cannot open</string>
+    <string name="text_error_body">Wrong password or altered message.</string>
+    <string name="text_clipboard_label">Encrypted text</string>
+    <string name="text_elapsed_ms">Took %1$d ms</string>
 </resources>

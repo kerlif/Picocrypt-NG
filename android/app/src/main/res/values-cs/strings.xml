@@ -424,4 +424,22 @@
     <string name="legacy_v1_security_warning">Starší formát v1 neověřuje pravost hlavičky ani komentáře. Komentář mohl být změněn. Zašifrujte data znovu ve formátu PCV3.</string>
     <string name="legacy_v2_security_warning">Starší formát v2 ověřuje pravost hlavičky pouze heslem. Soubory klíče se na tomto ověření nepodílejí. Zašifrujte data znovu ve formátu PCV3.</string>
     <string name="selection_direct_archive">V úložišti je málo místa. Pro proudové zpracování této složky vypněte volby „Věrohodné popření“ a „Komprimovat“.</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_text">Text</string>
+    <string name="text_password_label">Password</string>
+    <string name="text_input_label">Text</string>
+    <string name="text_output_label">Result</string>
+    <string name="text_encrypt">Encrypt</string>
+    <string name="text_decrypt">Decrypt</string>
+    <string name="text_copy">Copy</string>
+    <string name="text_paste">Paste</string>
+    <string name="text_share">Share</string>
+    <string name="text_clear">Clear</string>
+    <string name="text_cancel">Cancel</string>
+    <string name="text_ok">OK</string>
+    <string name="text_confirm_title">Confirm password</string>
+    <string name="text_error_title">Cannot open</string>
+    <string name="text_error_body">Wrong password or altered message.</string>
+    <string name="text_clipboard_label">Encrypted text</string>
+    <string name="text_elapsed_ms">Took %1$d ms</string>
 </resources>

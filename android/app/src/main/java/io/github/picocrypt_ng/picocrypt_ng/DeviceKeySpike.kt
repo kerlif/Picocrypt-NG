@@ -10,7 +10,7 @@ import java.math.BigInteger
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
-import java.security.interfaces.ECPrivateKey
+import java.security.PrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.ECPoint
@@ -37,7 +37,7 @@ object DeviceKeySpike {
             generate(keyStore, strongBox = true)
         }
         val entry = keyStore.getEntry(ALIAS, null) as KeyStore.PrivateKeyEntry
-        val privateKey = entry.privateKey as ECPrivateKey
+        val privateKey: PrivateKey = entry.privateKey
         val publicKey = entry.certificate.publicKey as ECPublicKey
         val point = publicKey.w
         val publicBytes = byteArrayOf(0x04) +
@@ -80,7 +80,7 @@ object DeviceKeySpike {
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun protectionLevel(privateKey: ECPrivateKey): String {
+    private fun protectionLevel(privateKey: PrivateKey): String {
         val factory = KeyFactory.getInstance(privateKey.algorithm, "AndroidKeyStore")
         val info = factory.getKeySpec(privateKey, KeyInfo::class.java)
         val level = when (info.securityLevel) {

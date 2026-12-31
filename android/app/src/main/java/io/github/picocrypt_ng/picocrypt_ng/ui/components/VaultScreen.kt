@@ -112,7 +112,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         spikeResult = try {
                             DeviceKeySpike.run()
                         } catch (e: Exception) {
-                            spikeFailed + " (" + e.javaClass.simpleName + ")"
+                            spikeFailed + " (" + e.javaClass.simpleName + ": " + (e.message ?: "no message") + ")"
                         }
                         spikeBusy = false
                     }

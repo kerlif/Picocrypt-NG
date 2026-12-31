@@ -1,0 +1,56 @@
+name: my-android
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: bash .github/scripts/prepare-android-jdk.sh
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: "1.27.5"
+          cache-dependency-path: src/go.sum
+      - name: gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20261210021432-8278c22f72ca
+          go install golang.org/x/mobile/cmd/gobind@v0.0.0-20261210021432-8278c22f72ca
+          mkdir -p "$(go env GOPATH)/pkg/gomobile"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+      - name: SDK
+        run: |
+          NDK="$(tr -d '\r\n' < android/ndk-version.txt)"
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "ndk;$NDK"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+      - name: Go text tests
+        run: cd src && go test ./internal/textcrypt && go vet ./mobile
+      - name: AAR
+        working-directory: android
+        run: bash build-gomobile.sh
+      - name: Test and lint
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew test lint
+      - name: Signed APK
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          ORG_GRADLE_PROJECT_PICOCRYPT_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_PICOCRYPT_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_PICOCRYPT_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_PICOCRYPT_REQUIRE_RELEASE_SIGNING: "true"
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/my.jks"
+          export ORG_GRADLE_PROJECT_PICOCRYPT_KEYSTORE_PATH="$RUNNER_TEMP/my.jks"
+          export ORG_GRADLE_PROJECT_PICOCRYPT_VERSION_CODE="$GITHUB_RUN_NUMBER"
+          export ORG_GRADLE_PROJECT_PICOCRYPT_VERSION_NAME="3.1-text.$GITHUB_RUN_NUMBER"
+          ./gradlew :app:assembleRelease
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

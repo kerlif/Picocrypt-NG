@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -52,6 +56,7 @@ import io.github.picocrypt_ng.picocrypt_ng.ui.components.LogoBar
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.PasswordCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.PrivacyCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.ProgressCard
+import io.github.picocrypt_ng.picocrypt_ng.ui.components.TextScreen
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.WorkButton
 import io.github.picocrypt_ng.picocrypt_ng.ui.theme.PicocryptNGTheme
 
@@ -110,7 +115,20 @@ class MainActivity : ComponentActivity() {
             PicocryptNGTheme {
                 Scaffold { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
-                        MainLayout()
+                        var selectedTab by remember { mutableStateOf(0) }
+                        TabRow(selectedTabIndex = selectedTab) {
+                            Tab(
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 },
+                                text = { Text(stringResource(R.string.tab_files)) },
+                            )
+                            Tab(
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1 },
+                                text = { Text(stringResource(R.string.tab_text)) },
+                            )
+                        }
+                        if (selectedTab == 0) MainLayout() else TextScreen()
                     }
                 }
             }

@@ -46,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.picocrypt_ng.picocrypt_ng.R
 import io.github.picocrypt_ng.picocrypt_ng.SettingsRepository
 import io.github.picocrypt_ng.picocrypt_ng.TextViewModel
+import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -58,11 +59,16 @@ private const val CLIPBOARD_CLEAR_MS = 60 * 1000L
  * never mixed and the original is never overwritten.
  */
 @Composable
-fun TextScreen(viewModel: TextViewModel = viewModel()) {
+fun TextScreen(
+    viewModel: TextViewModel = viewModel(),
+    vaultViewModel: VaultViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmation by remember { mutableStateOf("") }
+    val vaultState by vaultViewModel.state.collectAsState()
+    var showVaultPicker by remember { mutableStateOf(false) }
 
     // FLAG_SECURE is mandatory on this screen, whatever the files-tab
     // screenshot setting says; restore that setting on the way out.
@@ -115,6 +121,15 @@ fun TextScreen(viewModel: TextViewModel = viewModel()) {
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        // Fills the password from an unlocked vault entry without showing
+        // the secret or passing it through the clipboard.
+        OutlinedButton(
+            onClick = { showVaultPicker = true },
+            enabled = !state.busy && vaultState.unlocked && vaultState.entries.isNotEmpty(),
+        ) {
+            Text(stringResource(R.string.text_from_vault))
+        }
 
         OutlinedTextField(
             value = state.input,
@@ -193,6 +208,30 @@ fun TextScreen(viewModel: TextViewModel = viewModel()) {
         state.lastElapsedMs?.let { elapsed ->
             Text(stringResource(R.string.text_elapsed_ms, elapsed))
         }
+    }
+
+    if (showVaultPicker) {
+        AlertDialog(
+            onDismissRequest = { showVaultPicker = false },
+            title = { Text(stringResource(R.string.text_from_vault)) },
+            text = {
+                Column {
+                    vaultState.entries.forEach { entry ->
+                        TextButton(onClick = {
+                            viewModel.onPasswordChange(entry.secret)
+                            showVaultPicker = false
+                        }) {
+                            Text(entry.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showVaultPicker = false }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
     }
 
     if (state.needsPasswordConfirm) {

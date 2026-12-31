@@ -1,0 +1,315 @@
+package io.github.picocrypt_ng.picocrypt_ng.ui.components
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
+import android.view.WindowManager
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.picocrypt_ng.picocrypt_ng.R
+import io.github.picocrypt_ng.picocrypt_ng.SettingsRepository
+import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
+import kotlinx.coroutines.delay
+
+private const val IDLE_LOCK_MS = 2 * 60 * 1000L
+
+/**
+ * Vault tab. Creation sets both passwords at once (real, plus optional
+ * decoy); there is no add-decoy button inside, because that would expose
+ * the decoy and could overwrite the real slot. FLAG_SECURE is mandatory,
+ * and the vault locks on background or after two idle minutes.
+ */
+@Composable
+fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
+    val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var decoyPassword by remember { mutableStateOf("") }
+    var entryName by remember { mutableStateOf("") }
+    var entrySecret by remember { mutableStateOf("") }
+    var showExport by remember { mutableStateOf(false) }
+    var exportPassword by remember { mutableStateOf("") }
+
+    DisposableEffect(Unit) {
+        val activity = context as? Activity
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        viewModel.refreshExists()
+        onDispose {
+            val keepSecure = SettingsRepository.getInstance(context.applicationContext)
+                .screenshotProtectionEnabled.value
+            if (!keepSecure) {
+                activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) viewModel.lock()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(10_000)
+            if (System.currentTimeMillis() - viewModel.lastActivityMs > IDLE_LOCK_MS) {
+                viewModel.lock()
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
+            .imePadding(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (state.busy) {
+            CircularProgressIndicator()
+        }
+
+        when {
+            !state.exists -> {
+                Text(stringResource(R.string.vault_create_hint))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.vault_password_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = confirmation,
+                    onValueChange = { confirmation = it },
+                    label = { Text(stringResource(R.string.vault_confirm_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = decoyPassword,
+                    onValueChange = { decoyPassword = it },
+                    label = { Text(stringResource(R.string.vault_decoy_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        if (password == confirmation && password.isNotEmpty()) {
+                            viewModel.create(password, decoyPassword.ifEmpty { null })
+                            password = ""
+                            confirmation = ""
+                            decoyPassword = ""
+                        }
+                    },
+                    enabled = !state.busy && password.isNotEmpty() && password == confirmation,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.vault_create))
+                }
+            }
+
+            !state.unlocked -> {
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.vault_password_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        viewModel.unlock(password)
+                        password = ""
+                    },
+                    enabled = !state.busy && password.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.vault_unlock))
+                }
+            }
+
+            else -> {
+                Text(stringResource(R.string.vault_export_hint))
+                state.entries.forEachIndexed { index, entry ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(entry.name)
+                        TextButton(
+                            onClick = { viewModel.deleteEntry(index) },
+                            enabled = !state.busy,
+                        ) {
+                            Text(stringResource(R.string.vault_delete))
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = entryName,
+                    onValueChange = { entryName = it },
+                    label = { Text(stringResource(R.string.vault_entry_name)) },
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = entrySecret,
+                    onValueChange = { entrySecret = it },
+                    label = { Text(stringResource(R.string.vault_entry_secret)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        viewModel.addEntry(entryName, entrySecret)
+                        entryName = ""
+                        entrySecret = ""
+                    },
+                    enabled = !state.busy && entryName.isNotBlank() && entrySecret.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.vault_add))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = { showExport = true },
+                        enabled = !state.busy,
+                    ) {
+                        Text(stringResource(R.string.vault_export))
+                    }
+                    OutlinedButton(onClick = { viewModel.lock() }) {
+                        Text(stringResource(R.string.vault_lock))
+                    }
+                }
+                if (state.exportText.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = state.exportText,
+                        onValueChange = {},
+                        label = { Text(stringResource(R.string.vault_export_label)) },
+                        readOnly = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            copySensitive(context, state.exportText)
+                            viewModel.clearExport()
+                        },
+                    ) {
+                        Text(stringResource(R.string.text_copy))
+                    }
+                }
+            }
+        }
+
+        state.lastElapsedMs?.let { elapsed ->
+            Text(stringResource(R.string.text_elapsed_ms, elapsed))
+        }
+    }
+
+    if (showExport) {
+        AlertDialog(
+            onDismissRequest = { showExport = false },
+            title = { Text(stringResource(R.string.vault_export)) },
+            text = {
+                OutlinedTextField(
+                    value = exportPassword,
+                    onValueChange = { exportPassword = it },
+                    label = { Text(stringResource(R.string.vault_export_password)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.export(exportPassword)
+                        exportPassword = ""
+                        showExport = false
+                    },
+                    enabled = exportPassword.isNotEmpty(),
+                ) {
+                    Text(stringResource(R.string.text_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExport = false }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
+    }
+
+    if (state.showError) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissError() },
+            title = { Text(stringResource(R.string.text_error_title)) },
+            text = { Text(stringResource(R.string.vault_error_body)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.dismissError() }) {
+                    Text(stringResource(R.string.text_ok))
+                }
+            },
+        )
+    }
+}
+
+private fun copySensitive(context: Context, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = ClipData.newPlainText("vault export", text)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+    }
+    clipboard.setPrimaryClip(clip)
+}

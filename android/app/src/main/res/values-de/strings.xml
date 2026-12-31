@@ -424,4 +424,22 @@
     <string name="text_error_body">Wrong password or altered message.</string>
     <string name="text_clipboard_label">Encrypted text</string>
     <string name="text_elapsed_ms">Took %1$d ms</string>
+    <string name="tab_vault">Vault</string>
+    <string name="vault_create_hint">Choose a vault password of 6 or more random words. Optionally set a different decoy password now; it cannot be added later.</string>
+    <string name="vault_password_label">Vault password</string>
+    <string name="vault_confirm_label">Confirm vault password</string>
+    <string name="vault_decoy_label">Decoy password (optional)</string>
+    <string name="vault_create">Create vault</string>
+    <string name="vault_unlock">Unlock</string>
+    <string name="vault_export_hint">Export regularly: if the device lock changes or the app is removed, the vault can be lost.</string>
+    <string name="vault_delete">Delete</string>
+    <string name="vault_entry_name">Entry name</string>
+    <string name="vault_entry_secret">Secret</string>
+    <string name="vault_add">Add entry</string>
+    <string name="vault_export">Export</string>
+    <string name="vault_lock">Lock</string>
+    <string name="vault_export_label">Exported vault (PCTX1)</string>
+    <string name="vault_export_password">Export password</string>
+    <string name="vault_error_body">Wrong password or damaged vault file. The file was not deleted.</string>
+    <string name="text_from_vault">From vault</string>
 </resources>

@@ -57,6 +57,7 @@ import io.github.picocrypt_ng.picocrypt_ng.ui.components.PasswordCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.PrivacyCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.ProgressCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.TextScreen
+import io.github.picocrypt_ng.picocrypt_ng.ui.components.VaultScreen
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.WorkButton
 import io.github.picocrypt_ng.picocrypt_ng.ui.theme.PicocryptNGTheme
 
@@ -127,8 +128,17 @@ class MainActivity : ComponentActivity() {
                                 onClick = { selectedTab = 1 },
                                 text = { Text(stringResource(R.string.tab_text)) },
                             )
+                            Tab(
+                                selected = selectedTab == 2,
+                                onClick = { selectedTab = 2 },
+                                text = { Text(stringResource(R.string.tab_vault)) },
+                            )
                         }
-                        if (selectedTab == 0) MainLayout() else TextScreen()
+                        when (selectedTab) {
+                            0 -> MainLayout()
+                            1 -> TextScreen()
+                            else -> VaultScreen()
+                        }
                     }
                 }
             }

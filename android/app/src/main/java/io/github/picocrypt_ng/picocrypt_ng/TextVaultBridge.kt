@@ -39,4 +39,73 @@ object TextVaultBridge {
                 }
             }
         }
+
+    suspend fun createVault(password: String, content: String): ByteArray =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                val passwordBytes = password.toByteArray(Charsets.UTF_8)
+                try {
+                    Mobile.createVault(passwordBytes, content)
+                } finally {
+                    passwordBytes.fill(0)
+                }
+            }
+        }
+
+    suspend fun createVaultDual(
+        passwordA: String,
+        contentA: String,
+        passwordB: String,
+        contentB: String,
+    ): ByteArray =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                val bytesA = passwordA.toByteArray(Charsets.UTF_8)
+                val bytesB = passwordB.toByteArray(Charsets.UTF_8)
+                try {
+                    Mobile.createVaultDual(bytesA, contentA, bytesB, contentB)
+                } finally {
+                    bytesA.fill(0)
+                    bytesB.fill(0)
+                }
+            }
+        }
+
+    suspend fun openVault(password: String, file: ByteArray): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                val passwordBytes = password.toByteArray(Charsets.UTF_8)
+                try {
+                    Mobile.openVault(passwordBytes, file)
+                } finally {
+                    passwordBytes.fill(0)
+                }
+            }
+        }
+
+    suspend fun saveVault(password: String, file: ByteArray, content: String): ByteArray =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                val passwordBytes = password.toByteArray(Charsets.UTF_8)
+                try {
+                    Mobile.saveVault(passwordBytes, file, content)
+                } finally {
+                    passwordBytes.fill(0)
+                }
+            }
+        }
+
+    suspend fun exportVault(password: String, file: ByteArray, exportPassword: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                val passwordBytes = password.toByteArray(Charsets.UTF_8)
+                val exportBytes = exportPassword.toByteArray(Charsets.UTF_8)
+                try {
+                    Mobile.exportVault(passwordBytes, file, exportBytes)
+                } finally {
+                    passwordBytes.fill(0)
+                    exportBytes.fill(0)
+                }
+            }
+        }
 }

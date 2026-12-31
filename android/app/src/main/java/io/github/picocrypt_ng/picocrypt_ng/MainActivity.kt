@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
@@ -30,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.DEFAULT_ARGS_KEY
@@ -116,28 +119,36 @@ class MainActivity : ComponentActivity() {
             PicocryptNGTheme {
                 Scaffold { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
-                        var selectedTab by remember { mutableStateOf(0) }
-                        TabRow(selectedTabIndex = selectedTab) {
+                        // Swipe and tap both switch tabs; the pager is the
+                        // single source of truth for the selected tab.
+                        val pagerState = rememberPagerState(pageCount = { 3 })
+                        val scope = rememberCoroutineScope()
+                        TabRow(selectedTabIndex = pagerState.currentPage) {
                             Tab(
-                                selected = selectedTab == 0,
-                                onClick = { selectedTab = 0 },
+                                selected = pagerState.currentPage == 0,
+                                onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
                                 text = { Text(stringResource(R.string.tab_files)) },
                             )
                             Tab(
-                                selected = selectedTab == 1,
-                                onClick = { selectedTab = 1 },
+                                selected = pagerState.currentPage == 1,
+                                onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
                                 text = { Text(stringResource(R.string.tab_text)) },
                             )
                             Tab(
-                                selected = selectedTab == 2,
-                                onClick = { selectedTab = 2 },
+                                selected = pagerState.currentPage == 2,
+                                onClick = { scope.launch { pagerState.animateScrollToPage(2) } },
                                 text = { Text(stringResource(R.string.tab_vault)) },
                             )
                         }
-                        when (selectedTab) {
-                            0 -> MainLayout()
-                            1 -> TextScreen()
-                            else -> VaultScreen()
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { page ->
+                            when (page) {
+                                0 -> MainLayout()
+                                1 -> TextScreen()
+                                else -> VaultScreen()
+                            }
                         }
                     }
                 }

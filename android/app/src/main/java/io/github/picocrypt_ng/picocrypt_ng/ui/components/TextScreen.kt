@@ -218,7 +218,7 @@ fun TextScreen(
                 Column {
                     vaultState.entries.forEach { entry ->
                         TextButton(onClick = {
-                            viewModel.onPasswordChange(entry.secret)
+                            viewModel.onPasswordFromVault(entry.secret)
                             showVaultPicker = false
                         }) {
                             Text(entry.name)

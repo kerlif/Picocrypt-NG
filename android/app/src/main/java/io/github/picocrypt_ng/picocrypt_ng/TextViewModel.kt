@@ -40,7 +40,17 @@ class TextViewModel : ViewModel() {
 
     fun onPasswordChange(value: String) {
         touch()
+        // Manual typing: first encrypt still asks confirmation.
+        passwordConfirmedThisSession = false
         _state.update { it.copy(password = value) }
+    }
+
+    /** Password imported from the unlocked vault needs no confirmation:
+     *  it was stored deliberately, not typed from memory. */
+    fun onPasswordFromVault(value: String) {
+        touch()
+        passwordConfirmedThisSession = true
+        _state.update { it.copy(password = value, needsPasswordConfirm = false) }
     }
 
     fun onInputChange(value: String) {

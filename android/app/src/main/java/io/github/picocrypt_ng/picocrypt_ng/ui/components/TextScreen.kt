@@ -1,0 +1,278 @@
+package io.github.picocrypt_ng.picocrypt_ng.ui.components
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.PersistableBundle
+import android.view.WindowManager
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.picocrypt_ng.picocrypt_ng.R
+import io.github.picocrypt_ng.picocrypt_ng.SettingsRepository
+import io.github.picocrypt_ng.picocrypt_ng.TextViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val IDLE_LOCK_MS = 2 * 60 * 1000L
+private const val CLIPBOARD_CLEAR_MS = 60 * 1000L
+
+/**
+ * Text tab, layout B: input area above, separate output area below.
+ * Copy and share act on the output only, so plaintext and ciphertext are
+ * never mixed and the original is never overwritten.
+ */
+@Composable
+fun TextScreen(viewModel: TextViewModel = viewModel()) {
+    val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var confirmation by remember { mutableStateOf("") }
+
+    // FLAG_SECURE is mandatory on this screen, whatever the files-tab
+    // screenshot setting says; restore that setting on the way out.
+    DisposableEffect(Unit) {
+        val activity = context as? Activity
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose {
+            val keepSecure = SettingsRepository.getInstance(context.applicationContext)
+                .screenshotProtectionEnabled.value
+            if (!keepSecure) {
+                activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+
+    // Lock when the app goes to background.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) viewModel.lock()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Lock after two idle minutes.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(10_000)
+            if (System.currentTimeMillis() - viewModel.lastActivityMs > IDLE_LOCK_MS) {
+                viewModel.lock()
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
+            .imePadding(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        OutlinedTextField(
+            value = state.password,
+            onValueChange = viewModel::onPasswordChange,
+            label = { Text(stringResource(R.string.text_password_label)) },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            enabled = !state.busy,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
+            value = state.input,
+            onValueChange = viewModel::onInputChange,
+            label = { Text(stringResource(R.string.text_input_label)) },
+            enabled = !state.busy,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 160.dp),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Button(
+                onClick = viewModel::encrypt,
+                enabled = !state.busy && state.password.isNotEmpty() && state.input.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.text_encrypt)) }
+            Button(
+                onClick = viewModel::decrypt,
+                enabled = !state.busy && state.password.isNotEmpty() && state.input.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.text_decrypt)) }
+        }
+
+        if (state.busy) {
+            CircularProgressIndicator()
+        }
+
+        OutlinedTextField(
+            value = state.output,
+            onValueChange = {},
+            label = { Text(stringResource(R.string.text_output_label)) },
+            readOnly = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 160.dp),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = {
+                    copySensitive(context, state.output)
+                    scope.launch {
+                        delay(CLIPBOARD_CLEAR_MS)
+                        clearClipboardIfUnchanged(context, state.output)
+                    }
+                },
+                enabled = !state.busy && state.output.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.text_copy)) }
+            OutlinedButton(
+                onClick = {
+                    pasteText(context)?.let(viewModel::onInputChange)
+                },
+                enabled = !state.busy,
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.text_paste)) }
+            OutlinedButton(
+                onClick = { shareText(context, state.output) },
+                enabled = !state.busy && state.output.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.text_share)) }
+            OutlinedButton(
+                onClick = viewModel::clear,
+                enabled = !state.busy,
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.text_clear)) }
+        }
+
+        state.lastElapsedMs?.let { elapsed ->
+            Text(stringResource(R.string.text_elapsed_ms, elapsed))
+        }
+    }
+
+    if (state.needsPasswordConfirm) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissPasswordConfirm,
+            title = { Text(stringResource(R.string.text_confirm_title)) },
+            text = {
+                OutlinedTextField(
+                    value = confirmation,
+                    onValueChange = { confirmation = it },
+                    label = { Text(stringResource(R.string.text_password_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.confirmPasswordAndEncrypt(confirmation)
+                    confirmation = ""
+                }) { Text(stringResource(R.string.text_encrypt)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    viewModel.dismissPasswordConfirm()
+                    confirmation = ""
+                }) { Text(stringResource(R.string.text_cancel)) }
+            },
+        )
+    }
+
+    if (state.showError) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissError,
+            title = { Text(stringResource(R.string.text_error_title)) },
+            text = { Text(stringResource(R.string.text_error_body)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissError) {
+                    Text(stringResource(R.string.text_ok))
+                }
+            },
+        )
+    }
+}
+
+private fun copySensitive(context: Context, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = ClipData.newPlainText(context.getString(R.string.text_clipboard_label), text)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+    }
+    clipboard.setPrimaryClip(clip)
+}
+
+private fun clearClipboardIfUnchanged(context: Context, expected: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val current = clipboard.primaryClip
+        ?.takeIf { it.itemCount > 0 }
+        ?.getItemAt(0)?.text?.toString()
+    if (current == expected) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            clipboard.clearPrimaryClip()
+        } else {
+            clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+        }
+    }
+}
+
+private fun pasteText(context: Context): String? {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    return clipboard.primaryClip
+        ?.takeIf { it.itemCount > 0 }
+        ?.getItemAt(0)?.coerceToText(context)?.toString()
+}
+
+private fun shareText(context: Context, text: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, null))
+}

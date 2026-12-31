@@ -67,8 +67,6 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var showImport by remember { mutableStateOf(false) }
     var importText by remember { mutableStateOf("") }
     var importPassword by remember { mutableStateOf("") }
-        }
-    }
     var exportPassword by remember { mutableStateOf("") }
     var generatedPassphrase by remember { mutableStateOf("") }
 

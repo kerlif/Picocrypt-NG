@@ -48,7 +48,7 @@ object DeviceKeySpike {
                 val remote = decodePoint(remotePublicKey)
                 val keyFactory = KeyFactory.getInstance("EC")
                 val remoteKey = keyFactory.generatePublic(
-                    ECPublicKeySpec(remote, ECGenParameterSpec("secp256r1")),
+                    ECPublicKeySpec(remote, publicKey.params),
                 )
                 val agreement = KeyAgreement.getInstance("ECDH")
                 agreement.init(privateKey)

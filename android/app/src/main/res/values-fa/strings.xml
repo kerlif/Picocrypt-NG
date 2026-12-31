@@ -420,4 +420,22 @@
     <string name="legacy_v1_security_warning">قالب قدیمی v1 اصالت سرآیند یا یادداشت را بررسی نمی‌کند. ممکن است یادداشت تغییر کرده باشد. با PCV3 دوباره رمزگذاری کنید.</string>
     <string name="legacy_v2_security_warning">قالب قدیمی v2 اصالت سرآیند را فقط با گذرواژه بررسی می‌کند. فایل‌های کلید در این بررسی نقشی ندارند. با PCV3 دوباره رمزگذاری کنید.</string>
     <string name="selection_direct_archive">فضای ذخیره‌سازی کم است. برای پردازش جریانی این پوشه «انکارپذیری» و «فشرده‌سازی» را خاموش کنید.</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_text">Text</string>
+    <string name="text_password_label">Password</string>
+    <string name="text_input_label">Text</string>
+    <string name="text_output_label">Result</string>
+    <string name="text_encrypt">Encrypt</string>
+    <string name="text_decrypt">Decrypt</string>
+    <string name="text_copy">Copy</string>
+    <string name="text_paste">Paste</string>
+    <string name="text_share">Share</string>
+    <string name="text_clear">Clear</string>
+    <string name="text_cancel">Cancel</string>
+    <string name="text_ok">OK</string>
+    <string name="text_confirm_title">Confirm password</string>
+    <string name="text_error_title">Cannot open</string>
+    <string name="text_error_body">Wrong password or altered message.</string>
+    <string name="text_clipboard_label">Encrypted text</string>
+    <string name="text_elapsed_ms">Took %1$d ms</string>
 </resources>

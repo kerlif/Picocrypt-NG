@@ -26,6 +26,7 @@ class SettingsRepositoryTest {
         editor = mockk<SharedPreferences.Editor>(relaxed = true)
         prefs = mockk<SharedPreferences>()
         every { prefs.edit() } returns editor
+        every { prefs.getBoolean(SettingsRepository.KEY_BIOMETRIC_LOCK, false) } returns false
         every { editor.putBoolean(any(), any()) } returns editor
         every { editor.apply() } just Runs
     }
@@ -65,5 +66,18 @@ class SettingsRepositoryTest {
         verify { editor.putBoolean(SettingsRepository.KEY, true) }
         verify { editor.apply() }
         assertEquals(true, repo.screenshotProtectionEnabled.value)
+    }
+
+    @Test
+    fun `biometricLockEnabled defaults to false and persists when enabled`() {
+        every { prefs.getBoolean(SettingsRepository.KEY, true) } returns true
+        val repo = SettingsRepository(prefs)
+        assertEquals(false, repo.biometricLockEnabled.value)
+
+        repo.setBiometricLockEnabled(true)
+
+        verify { editor.putBoolean(SettingsRepository.KEY_BIOMETRIC_LOCK, true) }
+        verify { editor.apply() }
+        assertEquals(true, repo.biometricLockEnabled.value)
     }
 }

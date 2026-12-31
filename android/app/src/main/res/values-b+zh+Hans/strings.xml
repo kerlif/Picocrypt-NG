@@ -402,4 +402,22 @@
     <string name="legacy_v1_security_warning">旧版 v1 不验证文件头或备注的真实性。备注可能已被篡改。请使用 PCV3 重新加密数据。</string>
     <string name="legacy_v2_security_warning">旧版 v2 仅使用密码验证文件头；密钥文件不参与文件头的真实性验证。请使用 PCV3 重新加密数据。</string>
     <string name="selection_direct_archive">存储空间不足。请关闭“可否认性”和“压缩”，以直接处理此文件夹。</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_text">Text</string>
+    <string name="text_password_label">Password</string>
+    <string name="text_input_label">Text</string>
+    <string name="text_output_label">Result</string>
+    <string name="text_encrypt">Encrypt</string>
+    <string name="text_decrypt">Decrypt</string>
+    <string name="text_copy">Copy</string>
+    <string name="text_paste">Paste</string>
+    <string name="text_share">Share</string>
+    <string name="text_clear">Clear</string>
+    <string name="text_cancel">Cancel</string>
+    <string name="text_ok">OK</string>
+    <string name="text_confirm_title">Confirm password</string>
+    <string name="text_error_title">Cannot open</string>
+    <string name="text_error_body">Wrong password or altered message.</string>
+    <string name="text_clipboard_label">Encrypted text</string>
+    <string name="text_elapsed_ms">Took %1$d ms</string>
 </resources>

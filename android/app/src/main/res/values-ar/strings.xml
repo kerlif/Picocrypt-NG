@@ -487,4 +487,8 @@
     <string name="vault_import_text">التصدير المشفر</string>
     <string name="vault_import_preview_title">استيراد هذه العناصر؟</string>
     <string name="vault_import_confirm">استيراد</string>
+    <string name="biometric_lock">قفل التطبيق بالبصمة</string>
+    <string name="biometric_lock_description">قفل واجهة اختياري فقط. لا يفتح الخزنة، فهي تبقى تطلب كلمة سرها.</string>
+    <string name="biometric_unlock_title">فتح التطبيق</string>
+    <string name="biometric_unlock">افتح بالبصمة</string>
 </resources>

@@ -21,6 +21,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -39,6 +40,10 @@ import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
@@ -115,6 +120,55 @@ class MainActivity : ComponentActivity() {
     private fun showMainContent(settingsRepository: SettingsRepository) {
         setContent {
             PicocryptNGTheme {
+                // Optional fingerprint interface lock (Android 9+). It
+                // gates the whole UI identically whatever vault slot
+                // exists, and never opens the vault itself.
+                val biometricEnabled by
+                    settingsRepository.biometricLockEnabled.collectAsState()
+                var appLocked by remember {
+                    mutableStateOf(
+                        settingsRepository.biometricLockEnabled.value &&
+                            AppLock.canUse(this@MainActivity),
+                    )
+                }
+                val lockLifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lockLifecycleOwner, biometricEnabled) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_STOP && biometricEnabled &&
+                            AppLock.canUse(this@MainActivity)
+                        ) {
+                            appLocked = true
+                        }
+                    }
+                    lockLifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lockLifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+                if (appLocked) {
+                    SideEffect {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                    val unlockTitle = stringResource(R.string.biometric_unlock_title)
+                    val cancelLabel = stringResource(R.string.text_cancel)
+                    LaunchedEffect(Unit) {
+                        AppLock.prompt(this@MainActivity, unlockTitle, cancelLabel) {
+                            appLocked = false
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Button(onClick = {
+                            AppLock.prompt(this@MainActivity, unlockTitle, cancelLabel) {
+                                appLocked = false
+                            }
+                        }) {
+                            Text(stringResource(R.string.biometric_unlock))
+                        }
+                    }
+                    return@PicocryptNGTheme
+                }
                 Scaffold { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
                         // Swipe and tap both switch tabs; the pager is the
@@ -231,6 +285,7 @@ fun MainLayout() {
     val context = LocalContext.current
     val settingsRepository = remember { SettingsRepository.getInstance(context.applicationContext) }
     val screenshotProtection by settingsRepository.screenshotProtectionEnabled.collectAsState()
+    val biometricLock by settingsRepository.biometricLockEnabled.collectAsState()
     
     val scrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
@@ -321,7 +376,18 @@ fun MainLayout() {
                 pcv3AndroidPolicyState = pcv3AndroidPolicyState,
             )
         }
-        add { PrivacyCard(enabled = screenshotProtection, onChange = settingsRepository::setScreenshotProtectionEnabled) }
+        add {
+            PrivacyCard(
+                enabled = screenshotProtection,
+                onChange = settingsRepository::setScreenshotProtectionEnabled,
+                biometricEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    biometricLock
+                } else {
+                    null
+                },
+                onBiometricChange = settingsRepository::setBiometricLockEnabled,
+            )
+        }
         if (isCommentsCardVisible) add { CommentsCard(mainViewModel) }
         if (isDecryptionInfoCardVisible) add { DecryptionInfoCard(mainViewModel) }
         if (isPasswordCardVisible) add { PasswordCard(mainViewModel) }

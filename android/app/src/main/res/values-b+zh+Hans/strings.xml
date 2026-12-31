@@ -453,4 +453,8 @@
     <string name="vault_import_text">Encrypted export</string>
     <string name="vault_import_preview_title">Import these entries?</string>
     <string name="vault_import_confirm">Import</string>
+    <string name="biometric_lock">Fingerprint app lock</string>
+    <string name="biometric_lock_description">Optional interface lock only. It does not open the vault, which still asks for its password.</string>
+    <string name="biometric_unlock_title">Unlock app</string>
+    <string name="biometric_unlock">Unlock with fingerprint</string>
 </resources>

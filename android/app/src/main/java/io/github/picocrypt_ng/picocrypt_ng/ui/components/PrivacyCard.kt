@@ -24,6 +24,8 @@ fun PrivacyCard(
     enabled: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    biometricEnabled: Boolean? = null,
+    onBiometricChange: (Boolean) -> Unit = {},
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -36,6 +38,17 @@ fun PrivacyCard(
                 text = stringResource(R.string.prevent_screenshots_description),
                 style = MaterialTheme.typography.bodySmall
             )
+            if (biometricEnabled != null) {
+                LabeledCheckbox(
+                    stringResource(R.string.biometric_lock),
+                    biometricEnabled,
+                    onBiometricChange,
+                )
+                Text(
+                    text = stringResource(R.string.biometric_lock_description),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
     }
 }

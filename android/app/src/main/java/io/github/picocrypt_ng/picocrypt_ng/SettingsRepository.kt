@@ -28,9 +28,20 @@ class SettingsRepository @VisibleForTesting internal constructor(
         _screenshotProtectionEnabled.value = enabled
     }
 
+    private val _biometricLockEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_BIOMETRIC_LOCK, false))
+    val biometricLockEnabled: StateFlow<Boolean> =
+        _biometricLockEnabled.asStateFlow()
+
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BIOMETRIC_LOCK, enabled).apply()
+        _biometricLockEnabled.value = enabled
+    }
+
     companion object {
         const val PREFS_NAME = "picocrypt_settings"
         const val KEY = "screenshot_protection_enabled"
+        const val KEY_BIOMETRIC_LOCK = "biometric_lock_enabled"
         private const val DEFAULT_SCREENSHOT_PROTECTION = true
 
         @Volatile

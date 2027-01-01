@@ -6,6 +6,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
 import android.util.AtomicFile
+import androidx.annotation.RequiresApi
 import java.io.File
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -182,6 +183,9 @@ class VaultStore(context: Context) {
         }
     }
 
+    // Only called on API 31+ (see generateDeviceKeySets); the
+    // annotation lets lint see StrongBox APIs (28+) are safe here.
+    @RequiresApi(Build.VERSION_CODES.S)
     private fun generateEcKey(alias: String, purposes: Int) {
         fun spec(strongBox: Boolean): KeyGenParameterSpec {
             val builder = KeyGenParameterSpec.Builder(alias, purposes)

@@ -129,11 +129,11 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
     val verifyUnknownFmt = stringResource(R.string.file_verify_unknown)
     val verifyInvalidText = stringResource(R.string.file_verify_invalid)
     val sendReadyFmt = stringResource(R.string.file_send_ready)
-    val sendWrappedText = stringResource(R.string.file_send_wrapped)
+    val sendWrappedText = stringResource(R.string.file_send_wrapped, ".pcv")
     val receiveTrustedFmt = stringResource(R.string.file_receive_trusted)
     val receiveUnknownFmt = stringResource(R.string.file_receive_unknown)
-    val receiveMismatchText = stringResource(R.string.file_receive_mismatch)
-    val receiveArmedText = stringResource(R.string.file_receive_armed)
+    val receiveMismatchText = stringResource(R.string.file_receive_mismatch, ".pcv")
+    val receiveArmedText = stringResource(R.string.file_receive_armed, ".pcv")
 
     fun trustedName(fingerprint: String): String? {
         vaultState.contacts.firstOrNull { it.fingerprint == fingerprint }
@@ -332,9 +332,9 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
                         receivedKeyBase64 = json.getString("keyBase64")
                         receivedSenderName = trusted ?: fingerprint
                         resultText = if (trusted != null) {
-                            String.format(receiveTrustedFmt, trusted)
+                            String.format(receiveTrustedFmt, trusted, ".pcv")
                         } else {
-                            String.format(receiveUnknownFmt, fingerprint)
+                            String.format(receiveUnknownFmt, fingerprint, ".pcv")
                         }
                         showReceiveChoice = true
                     }
@@ -420,7 +420,7 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !busy,
-                ) { Text(stringResource(R.string.file_send_wrap)) }
+                ) { Text(stringResource(R.string.file_send_wrap, ".pcv")) }
             }
             Button(
                 onClick = {
@@ -451,7 +451,7 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
                             if (armKeyfile(key, contact.name)) {
                                 pendingSendKey = key
                                 pendingSendContact = contact
-                                resultText = String.format(sendReadyFmt, contact.name)
+                                resultText = String.format(sendReadyFmt, contact.name, ".pcv")
                             } else {
                                 key.fill(0)
                                 resultText = errorText

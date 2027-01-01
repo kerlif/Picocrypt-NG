@@ -107,12 +107,30 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         runOperation {
             val file = store.read() ?: throw IllegalStateException("no vault")
             val decoded = VaultSchema.decode(TextVaultBridge.openVault(candidate, file))
+            // Public identity and fingerprints are derived, not stored.
+            val identities = decoded.identities.map { identity ->
+                val json = JSONObject(TextVaultBridge.publicIdentityFor(identity))
+                identity.copy(
+                    publicIdentity = json.getString("publicIdentity"),
+                    fingerprint = json.getString("fingerprint"),
+                )
+            }
+            val contacts = decoded.contacts.map { contact ->
+                if (contact.fingerprint.isNotEmpty()) {
+                    contact
+                } else {
+                    contact.copy(
+                        fingerprint = TextVaultBridge.identityFingerprint(contact.publicIdentity),
+                    )
+                }
+            }
+            val enriched = decoded.copy(identities = identities, contacts = contacts)
             password = candidate
-            content = decoded
+            content = enriched
             _state.update {
                 it.copy(
-                    unlocked = true, entries = decoded.entries,
-                    identities = decoded.identities, contacts = decoded.contacts,
+                    unlocked = true, entries = enriched.entries,
+                    identities = enriched.identities, contacts = enriched.contacts,
                 )
             }
         }
@@ -169,6 +187,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 agreementPrivate = json.getString("agreementPrivate"),
                 signingSeed = json.getString("signingSeed"),
                 publicIdentity = json.getString("publicIdentity"),
+                fingerprint = json.getString("fingerprint"),
                 createdAtMs = System.currentTimeMillis(),
             )
             val updated = content.copy(identities = content.identities + identity)
@@ -200,6 +219,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             content = updated
             _state.update { it.copy(contacts = updated.contacts) }
         }
+    }
+
+    fun deleteIdentity(index: Int) {
+        persist(content.copy(identities = content.identities.filterIndexed { i, _ -> i != index }))
+    }
+
+    fun deleteContact(index: Int) {
+        persist(content.copy(contacts = content.contacts.filterIndexed { i, _ -> i != index }))
     }
 
     /**

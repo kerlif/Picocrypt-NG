@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 data class TextUiState(
     val password: String = "",
@@ -16,6 +17,9 @@ data class TextUiState(
     val showError: Boolean = false,
     val needsPasswordConfirm: Boolean = false,
     val lastElapsedMs: Long? = null,
+    // 0 none, 1 trusted contact, 2 valid signature, unknown sender.
+    val senderStatus: Int = 0,
+    val senderName: String = "",
 )
 
 /**
@@ -83,6 +87,95 @@ class TextViewModel : ViewModel() {
         _state.update { it.copy(needsPasswordConfirm = false) }
     }
 
+    /** Encrypts to a contact, signed by one of the slot identities. */
+    fun encryptToRecipient(sender: VaultIdentity, contact: VaultContact) {
+        val current = _state.value
+        if (current.busy || current.input.isEmpty()) return
+        runOperation {
+            TextVaultBridge.sealRecipient(sender, contact.publicIdentity, current.input)
+        }
+    }
+
+    /** Encrypts under a 32-byte vault key entry (3DNK1). */
+    fun encryptSymmetric(entry: VaultEntry) {
+        val current = _state.value
+        if (current.busy || current.input.isEmpty()) return
+        runOperation { TextVaultBridge.sealSymmetric(entry.secret, current.input) }
+    }
+
+    /**
+     * Decrypts a 3DNR1 by trying the open slot identities. The sender
+     * is trusted only when its fingerprint matches a contact.
+     */
+    fun decryptRecipient(identities: List<VaultIdentity>, contacts: List<VaultContact>) {
+        val current = _state.value
+        if (current.busy || current.input.isEmpty() || identities.isEmpty()) return
+        touch()
+        _state.update { it.copy(busy = true, showError = false, senderStatus = 0, senderName = "") }
+        viewModelScope.launch {
+            val started = System.currentTimeMillis()
+            var done = false
+            for (identity in identities) {
+                try {
+                    val json = JSONObject(
+                        TextVaultBridge.openRecipient(identity, current.input.trim()),
+                    )
+                    val fingerprint = json.getString("senderFingerprint")
+                    val contact = contacts.firstOrNull { it.fingerprint == fingerprint }
+                    _state.update {
+                        it.copy(
+                            busy = false,
+                            output = json.getString("content"),
+                            senderStatus = if (contact != null) 1 else 2,
+                            senderName = contact?.name ?: "",
+                            lastElapsedMs = System.currentTimeMillis() - started,
+                        )
+                    }
+                    done = true
+                    break
+                } catch (e: Exception) {
+                    // Try the next identity; one generic error at the end.
+                }
+            }
+            if (!done) {
+                _state.update { it.copy(busy = false, output = "", showError = true) }
+            }
+            touch()
+        }
+    }
+
+    /** Decrypts a 3DNK1 by trying the open slot file-key entries. */
+    fun decryptSymmetric(entries: List<VaultEntry>) {
+        val current = _state.value
+        if (current.busy || current.input.isEmpty() || entries.isEmpty()) return
+        touch()
+        _state.update { it.copy(busy = true, showError = false, senderStatus = 0, senderName = "") }
+        viewModelScope.launch {
+            val started = System.currentTimeMillis()
+            var done = false
+            for (entry in entries) {
+                try {
+                    val result = TextVaultBridge.openSymmetric(entry.secret, current.input.trim())
+                    _state.update {
+                        it.copy(
+                            busy = false,
+                            output = result,
+                            lastElapsedMs = System.currentTimeMillis() - started,
+                        )
+                    }
+                    done = true
+                    break
+                } catch (e: Exception) {
+                    // Try the next key; one generic error at the end.
+                }
+            }
+            if (!done) {
+                _state.update { it.copy(busy = false, output = "", showError = true) }
+            }
+            touch()
+        }
+    }
+
     fun decrypt() {
         val current = _state.value
         if (current.busy || current.password.isEmpty() || current.input.isEmpty()) return
@@ -91,7 +184,7 @@ class TextViewModel : ViewModel() {
 
     private fun runOperation(block: suspend () -> String) {
         touch()
-        _state.update { it.copy(busy = true, showError = false) }
+        _state.update { it.copy(busy = true, showError = false, senderStatus = 0, senderName = "") }
         viewModelScope.launch {
             val started = System.currentTimeMillis()
             try {
@@ -114,7 +207,7 @@ class TextViewModel : ViewModel() {
 
     fun clear() {
         touch()
-        _state.update { it.copy(input = "", output = "", showError = false) }
+        _state.update { it.copy(input = "", output = "", showError = false, senderStatus = 0, senderName = "") }
     }
 
     fun dismissError() {

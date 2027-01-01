@@ -112,6 +112,45 @@ object TextVaultBridge {
     suspend fun identityFingerprint(publicIdentity: String): String =
         mutex.withLock { withContext(Dispatchers.Default) { Mobile.identityFingerprint(publicIdentity) } }
 
+    suspend fun identityInfo(publicIdentity: String): String =
+        mutex.withLock { withContext(Dispatchers.Default) { Mobile.identityInfo(publicIdentity) } }
+
+    suspend fun publicIdentityFor(identity: VaultIdentity): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                Mobile.publicIdentityFor(identity.name, identity.agreementPrivate, identity.signingSeed)
+            }
+        }
+
+    suspend fun sealRecipient(
+        sender: VaultIdentity,
+        recipientPublic: String,
+        plaintext: String,
+    ): String = mutex.withLock {
+        withContext(Dispatchers.Default) {
+            Mobile.sealRecipientText(
+                sender.agreementPrivate, sender.signingSeed, recipientPublic, plaintext,
+            )
+        }
+    }
+
+    suspend fun openRecipient(identity: VaultIdentity, message: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                Mobile.openRecipientText(identity.agreementPrivate, identity.signingSeed, message)
+            }
+        }
+
+    suspend fun sealSymmetric(keyBase64: String, plaintext: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) { Mobile.sealSymmetricText(keyBase64, plaintext) }
+        }
+
+    suspend fun openSymmetric(keyBase64: String, message: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) { Mobile.openSymmetricText(keyBase64, message) }
+        }
+
     suspend fun exportVault(password: String, file: ByteArray, exportPassword: String): String =
         mutex.withLock {
             withContext(Dispatchers.Default) {

@@ -43,7 +43,9 @@ import io.github.picocrypt_ng.picocrypt_ng.DeviceKeySpike
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import io.github.picocrypt_ng.picocrypt_ng.TextVaultBridge
 import io.github.picocrypt_ng.picocrypt_ng.VaultPassphrase
+import org.json.JSONObject
 import kotlinx.coroutines.delay
 
 private const val IDLE_LOCK_MS = 2 * 60 * 1000L
@@ -69,6 +71,12 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var importPassword by remember { mutableStateOf("") }
     var exportPassword by remember { mutableStateOf("") }
     var generatedPassphrase by remember { mutableStateOf("") }
+    var identityName by remember { mutableStateOf("") }
+    var showAddContact by remember { mutableStateOf(false) }
+    var contactName by remember { mutableStateOf("") }
+    var contactPublic by remember { mutableStateOf("") }
+    var contactFingerprint by remember { mutableStateOf("") }
+    var contactSuggestedName by remember { mutableStateOf("") }
 
     // FLAG_SECURE for this tab is owned centrally by MainActivity's
     // pager-level decision; this screen must not add or clear it.
@@ -319,6 +327,66 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                 ) {
                     Text(stringResource(R.string.vault_filekey_generate))
                 }
+                Text(stringResource(R.string.identity_section))
+                Text(stringResource(R.string.identity_hint))
+                state.identities.forEachIndexed { index, identity ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(identity.name)
+                            TextButton(
+                                onClick = { viewModel.deleteIdentity(index) },
+                                enabled = !state.busy,
+                            ) { Text(stringResource(R.string.vault_delete)) }
+                        }
+                        Text(stringResource(R.string.identity_fingerprint) + ": " + identity.fingerprint)
+                        OutlinedButton(
+                            onClick = { copySensitive(context, identity.publicIdentity) },
+                            enabled = identity.publicIdentity.isNotEmpty(),
+                        ) { Text(stringResource(R.string.identity_copy_public)) }
+                    }
+                }
+                OutlinedTextField(
+                    value = identityName,
+                    onValueChange = { identityName = it },
+                    label = { Text(stringResource(R.string.identity_name)) },
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(
+                    onClick = {
+                        viewModel.addIdentity(identityName)
+                        identityName = ""
+                    },
+                    enabled = !state.busy && identityName.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.identity_create)) }
+
+                Text(stringResource(R.string.contact_section))
+                state.contacts.forEachIndexed { index, contact ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(contact.name)
+                            TextButton(
+                                onClick = { viewModel.deleteContact(index) },
+                                enabled = !state.busy,
+                            ) { Text(stringResource(R.string.vault_delete)) }
+                        }
+                        Text(stringResource(R.string.identity_fingerprint) + ": " + contact.fingerprint)
+                    }
+                }
+                OutlinedButton(
+                    onClick = { showAddContact = true },
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.contact_add)) }
+
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
                         onClick = { showExport = true },
@@ -359,6 +427,85 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
         state.lastElapsedMs?.let { elapsed ->
             Text(stringResource(R.string.text_elapsed_ms, elapsed))
         }
+    }
+
+
+    if (showAddContact) {
+        val scope = rememberCoroutineScope()
+        AlertDialog(
+            onDismissRequest = { showAddContact = false },
+            title = { Text(stringResource(R.string.contact_add)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.contact_paste_hint))
+                    OutlinedTextField(
+                        value = contactPublic,
+                        onValueChange = { contactPublic = it },
+                        label = { Text(stringResource(R.string.identity_copy_public)) },
+                    )
+                    OutlinedTextField(
+                        value = contactName,
+                        onValueChange = { contactName = it },
+                        label = { Text(stringResource(R.string.contact_name)) },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                val json = JSONObject(
+                                    TextVaultBridge.identityInfo(contactPublic.trim()),
+                                )
+                                contactFingerprint = json.getString("fingerprint")
+                                contactSuggestedName = json.optString("name")
+                            } catch (e: Exception) {
+                                contactFingerprint = ""
+                            }
+                        }
+                        showAddContact = false
+                    },
+                    enabled = contactPublic.isNotBlank(),
+                ) { Text(stringResource(R.string.text_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddContact = false }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
+    }
+
+    if (contactFingerprint.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { contactFingerprint = "" },
+            title = { Text(stringResource(R.string.contact_confirm_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(contactFingerprint)
+                    Text(stringResource(R.string.contact_confirm_hint))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.addContact(
+                        contactName.ifBlank { contactSuggestedName },
+                        contactPublic,
+                    )
+                    contactName = ""
+                    contactPublic = ""
+                    contactFingerprint = ""
+                    contactSuggestedName = ""
+                }) { Text(stringResource(R.string.contact_confirm_add)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { contactFingerprint = "" }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
     }
 
     if (showExport) {

@@ -9,6 +9,7 @@ data class VaultIdentity(
     val agreementPrivate: String,
     val signingSeed: String,
     val publicIdentity: String,
+    val fingerprint: String = "",
     val createdAtMs: Long = 0,
     val expiresAtMs: Long? = null,
 )
@@ -108,9 +109,12 @@ object VaultSchema {
         for (i in 0 until identityArray.length()) {
             val o = identityArray.getJSONObject(i)
             identities += VaultIdentity(
-                o.optString("n"), o.optString("a"), o.optString("g"),
-                o.optString("public"), o.optLong("c", 0),
-                if (o.has("x")) o.optLong("x") else null,
+                name = o.optString("n"),
+                agreementPrivate = o.optString("a"),
+                signingSeed = o.optString("g"),
+                publicIdentity = o.optString("public"),
+                createdAtMs = o.optLong("c", 0),
+                expiresAtMs = if (o.has("x")) o.optLong("x") else null,
             )
         }
         val contacts = mutableListOf<VaultContact>()

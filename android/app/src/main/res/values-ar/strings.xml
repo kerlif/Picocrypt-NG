@@ -502,4 +502,24 @@
     <string name="protection_level_unknown">المستوى: غير معروف. الهاتف ما أعلنش وين يعيش المفتاح.</string>
     <string name="protection_advice_unknown">اعتبرها حماية أساسية. اعتمد على كلمة سر خزنتك أولًا وصدّر نسخة مشفرة.</string>
     <string name="vault_decoy_description">كلمة سر ثانية تفتح خزنة منفصلة تبدو حقيقية. إن أجبرك أحد على الفتح أعطه هذه وتبقى أسرارك الحقيقية مخفية. ضعها الآن؛ لا يمكن إضافتها لاحقًا، وضع داخلها بضع عناصر مقنعة.</string>
+    <string name="identity_section">هوياتي</string>
+    <string name="identity_name">اسم الهوية</string>
+    <string name="identity_create">إنشاء هوية</string>
+    <string name="identity_hint">شارك هويتك العامة (3DNI1) حتى يكتب لك الآخرون. النصف الخاص لا يغادر خانة الخزنة أبدًا.</string>
+    <string name="identity_copy_public">نسخ الهوية العامة</string>
+    <string name="identity_fingerprint">البصمة</string>
+    <string name="contact_section">جهات الاتصال</string>
+    <string name="contact_add">إضافة جهة اتصال</string>
+    <string name="contact_paste_hint">الصق الهوية العامة لجهة الاتصال (3DNI1).</string>
+    <string name="contact_name">اسم جهة الاتصال</string>
+    <string name="contact_confirm_title">تأكيد البصمة</string>
+    <string name="contact_confirm_hint">قارن هذه البصمة بما تقرأه لك جهة الاتصال عبر قناة أخرى. أضف فقط إذا تطابقت كل المجموعات.</string>
+    <string name="contact_confirm_add">البصمة متطابقة، أضف</string>
+    <string name="text_to_recipient">إلى مستلم</string>
+    <string name="text_with_key">بمفتاح من الخزنة</string>
+    <string name="text_recipient_pick">اختر المستلم</string>
+    <string name="text_key_pick">اختر مفتاح الخزنة</string>
+    <string name="text_sender_trusted">مرسل موثوق: %1$s</string>
+    <string name="text_sender_untrusted">توقيع صالح، مرسل غير موثوق. هذه الهوية ليست في جهات اتصالك.</string>
+    <string name="text_need_vault">افتح الخزنة وأضف هوية وجهة اتصال أولًا.</string>
 </resources>

@@ -66,6 +66,8 @@ fun TextScreen(
     var confirmation by remember { mutableStateOf("") }
     val vaultState by vaultViewModel.state.collectAsState()
     var showVaultPicker by remember { mutableStateOf(false) }
+    var showRecipientPicker by remember { mutableStateOf(false) }
+    var showKeyPicker by remember { mutableStateOf(false) }
 
     // FLAG_SECURE for this tab is owned centrally by MainActivity's
     // pager-level decision; this screen must not add or clear it.
@@ -137,14 +139,51 @@ fun TextScreen(
                 modifier = Modifier.weight(1f),
             ) { Text(stringResource(R.string.text_encrypt)) }
             Button(
-                onClick = viewModel::decrypt,
-                enabled = !state.busy && state.password.isNotEmpty() && state.input.isNotEmpty(),
+                onClick = {
+                    when {
+                        state.input.trim().startsWith("3DNR1:") ->
+                            viewModel.decryptRecipient(vaultState.identities, vaultState.contacts)
+                        state.input.trim().startsWith("3DNK1:") ->
+                            viewModel.decryptSymmetric(vaultState.entries.filter { it.isFileKey })
+                        else -> viewModel.decrypt()
+                    }
+                },
+                enabled = !state.busy && state.input.isNotEmpty() &&
+                    (state.password.isNotEmpty() || vaultState.unlocked),
                 modifier = Modifier.weight(1f),
             ) { Text(stringResource(R.string.text_decrypt)) }
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedButton(
+                onClick = { showRecipientPicker = true },
+                enabled = !state.busy && state.input.isNotEmpty() && vaultState.unlocked &&
+                    vaultState.identities.isNotEmpty() && vaultState.contacts.isNotEmpty(),
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.text_to_recipient)) }
+            OutlinedButton(
+                onClick = { showKeyPicker = true },
+                enabled = !state.busy && state.input.isNotEmpty() && vaultState.unlocked &&
+                    vaultState.entries.any { it.isFileKey },
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.text_with_key)) }
+        }
+        if (vaultState.unlocked &&
+            (vaultState.identities.isEmpty() || vaultState.contacts.isEmpty())
+        ) {
+            Text(stringResource(R.string.text_need_vault))
+        }
+
         if (state.busy) {
             CircularProgressIndicator()
+        }
+
+        when (state.senderStatus) {
+            1 -> Text(stringResource(R.string.text_sender_trusted, state.senderName))
+            2 -> Text(stringResource(R.string.text_sender_untrusted))
         }
 
         OutlinedTextField(
@@ -214,6 +253,51 @@ fun TextScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showVaultPicker = false }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
+    }
+
+
+    if (showRecipientPicker) {
+        AlertDialog(
+            onDismissRequest = { showRecipientPicker = false },
+            title = { Text(stringResource(R.string.text_recipient_pick)) },
+            text = {
+                Column {
+                    vaultState.contacts.forEach { contact ->
+                        TextButton(onClick = {
+                            viewModel.encryptToRecipient(vaultState.identities.first(), contact)
+                            showRecipientPicker = false
+                        }) { Text(contact.name) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRecipientPicker = false }) {
+                    Text(stringResource(R.string.text_cancel))
+                }
+            },
+        )
+    }
+
+    if (showKeyPicker) {
+        AlertDialog(
+            onDismissRequest = { showKeyPicker = false },
+            title = { Text(stringResource(R.string.text_key_pick)) },
+            text = {
+                Column {
+                    vaultState.entries.filter { it.isFileKey }.forEach { entry ->
+                        TextButton(onClick = {
+                            viewModel.encryptSymmetric(entry)
+                            showKeyPicker = false
+                        }) { Text(entry.name) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showKeyPicker = false }) {
                     Text(stringResource(R.string.text_cancel))
                 }
             },

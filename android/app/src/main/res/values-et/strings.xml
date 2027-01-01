@@ -487,4 +487,24 @@
     <string name="protection_level_unknown">Level: unknown. The phone did not report where the key lives.</string>
     <string name="protection_advice_unknown">Treat it as basic protection. Rely on your vault password first and export an encrypted backup.</string>
     <string name="vault_decoy_description">A second password that opens a separate, plausible vault. If someone forces you to unlock, give this one and your real entries stay hidden. Set it now; it cannot be added later, and put a few believable entries inside.</string>
+    <string name="identity_section">My identities</string>
+    <string name="identity_name">Identity name</string>
+    <string name="identity_create">Create identity</string>
+    <string name="identity_hint">Share your public identity (3DNI1) so others can write to you. The private half never leaves this vault slot.</string>
+    <string name="identity_copy_public">Copy public identity</string>
+    <string name="identity_fingerprint">Fingerprint</string>
+    <string name="contact_section">Contacts</string>
+    <string name="contact_add">Add contact</string>
+    <string name="contact_paste_hint">Paste the contact public identity (3DNI1).</string>
+    <string name="contact_name">Contact name</string>
+    <string name="contact_confirm_title">Confirm fingerprint</string>
+    <string name="contact_confirm_hint">Compare this fingerprint with the one your contact reads to you through another channel. Add only if every group matches.</string>
+    <string name="contact_confirm_add">Fingerprint matches, add</string>
+    <string name="text_to_recipient">To a recipient</string>
+    <string name="text_with_key">With a vault key</string>
+    <string name="text_recipient_pick">Choose recipient</string>
+    <string name="text_key_pick">Choose vault key</string>
+    <string name="text_sender_trusted">Trusted sender: %1$s</string>
+    <string name="text_sender_untrusted">Valid signature, untrusted sender. This identity is not in your contacts.</string>
+    <string name="text_need_vault">Unlock the vault and add an identity and a contact first.</string>
 </resources>

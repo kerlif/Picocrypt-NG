@@ -183,13 +183,18 @@ class VaultStore(context: Context) {
     }
 
     private fun generateEcKey(alias: String, purposes: Int) {
-        fun spec(strongBox: Boolean) = KeyGenParameterSpec.Builder(alias, purposes)
-            .setAlgorithmParameterSpec(
-                java.security.spec.ECGenParameterSpec("secp256r1"),
-            )
-            .setDigests(KeyProperties.DIGEST_SHA256)
-            .setIsStrongBoxBacked(strongBox)
-            .build()
+        fun spec(strongBox: Boolean): KeyGenParameterSpec {
+            val builder = KeyGenParameterSpec.Builder(alias, purposes)
+                .setAlgorithmParameterSpec(
+                    java.security.spec.ECGenParameterSpec("secp256r1"),
+                )
+                .setDigests(KeyProperties.DIGEST_SHA256)
+            // setIsStrongBoxBacked requires API 28; minSdk is 26.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                builder.setIsStrongBoxBacked(strongBox)
+            }
+            return builder.build()
+        }
         try {
             KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
                 .apply { initialize(spec(true)) }.generateKeyPair()

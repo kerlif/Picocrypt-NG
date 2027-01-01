@@ -59,12 +59,6 @@ func decodeIdentity(agreementPrivate, signingSeed string) (keyexchange.Identity,
 	return keyexchange.Identity{AgreementPrivate: priv, SigningSeed: seed}, nil
 }
 
-func wipeBytes(b []byte) {
-	for i := range b {
-		b[i] = 0
-	}
-}
-
 // PublicIdentityFor derives the shareable 3DNI1 and fingerprint from a
 // stored identity; the vault schema does not store the public copy.
 func PublicIdentityFor(name, agreementPrivate, signingSeed string) (string, error) {

@@ -30,8 +30,11 @@ import mobile.Mobile
 object DeviceKeySpike {
     private const val ALIAS = "picocrypt_spike_ecdh_v1"
 
+    /** Where the device-bound key actually lives, strongest first. */
+    enum class Level { STRONGBOX, TEE, SOFTWARE, UNKNOWN }
+
     @RequiresApi(Build.VERSION_CODES.S)
-    suspend fun run(): String = withContext(Dispatchers.Default) {
+    suspend fun run(): Level = withContext(Dispatchers.Default) {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         if (!keyStore.containsAlias(ALIAS)) {
             generate(keyStore, strongBox = true)
@@ -57,8 +60,10 @@ object DeviceKeySpike {
             }
         }
 
-        val status = Mobile.hpkeSpike(publicBytes, exchanger)
-        "$status\n${protectionLevel(privateKey)}"
+        // Throws unless sealing, opening through Keystore, and
+        // tamper rejection all pass; the UI shows only the level.
+        Mobile.hpkeSpike(publicBytes, exchanger)
+        protectionLevel(privateKey)
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
@@ -80,16 +85,15 @@ object DeviceKeySpike {
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun protectionLevel(privateKey: PrivateKey): String {
+    private fun protectionLevel(privateKey: PrivateKey): Level {
         val factory = KeyFactory.getInstance(privateKey.algorithm, "AndroidKeyStore")
         val info = factory.getKeySpec(privateKey, KeyInfo::class.java)
-        val level = when (info.securityLevel) {
-            KeyProperties.SECURITY_LEVEL_STRONGBOX -> "StrongBox"
-            KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TEE (trusted environment)"
-            KeyProperties.SECURITY_LEVEL_SOFTWARE -> "software only"
-            else -> "unknown (${info.securityLevel})"
+        return when (info.securityLevel) {
+            KeyProperties.SECURITY_LEVEL_STRONGBOX -> Level.STRONGBOX
+            KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> Level.TEE
+            KeyProperties.SECURITY_LEVEL_SOFTWARE -> Level.SOFTWARE
+            else -> Level.UNKNOWN
         }
-        return "KeyInfo security level: $level"
     }
 
     private fun fixed32(value: BigInteger): ByteArray {

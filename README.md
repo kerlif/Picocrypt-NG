@@ -214,3 +214,28 @@ Thank you to the significant contributors on [Open Collective](https://opencolle
 	<li>Guest ($10)</li>
 </ul>
 <!-- Last updated July 12, 2024 -->
+
+## Device-bound key protection test (Android)
+
+The Vault tab's protection test checks the device-bound key planned for
+this fork. It generates a P-256 ECDH key inside Android Keystore
+(StrongBox first, with automatic fallback), seals a fixed test message
+to its public key with HPKE DHKEM(P-256, HKDF-SHA256) + HKDF-SHA256 +
+ChaCha20-Poly1305 through Go's `crypto/hpke`, opens it through a
+gomobile callback that runs ECDH inside Keystore, and verifies that a
+one-byte tamper is rejected. The private key never leaves Keystore; Go
+only receives the ECDH shared secret for one ephemeral public key.
+
+The result popup shows only the protection level reported by
+`KeyInfo.securityLevel`, with plain guidance per level:
+
+| Level | Meaning |
+|---|---|
+| StrongBox | Dedicated security chip; strongest available |
+| TEE | Isolated trusted environment in the processor |
+| Software only | Protected by system software; an ordinary app cannot copy the key, but a compromised system (root, kernel exploit) could reach deeper than with hardware |
+| Unknown | The device did not report a level; treat as software |
+
+This key is an extra layer, never a replacement for the vault
+password, and the app must state the real level rather than claim
+hardware protection it does not have.

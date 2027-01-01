@@ -476,9 +476,9 @@
     <string name="vault_filekey_generate">توليد مفتاح ملفات</string>
     <string name="vault_filekey_loss_warning">ضياع هذا المفتاح يعني ضياع كل ملف محمي به. احتفظ بتصدير مشفر للخزنة كنسخة احتياطية.</string>
     <string name="text_from_vault">من الخزنة</string>
-    <string name="spike_title">اختبار المفتاح المرتبط بالجهاز (المرحلة 0)</string>
-    <string name="spike_run">شغّل اختبار HPKE + Keystore</string>
-    <string name="spike_failed">فشل الاختبار. راجع تقرير المرحلة 0.</string>
+    <string name="spike_title">صلابة المفتاح ومستوى الحماية</string>
+    <string name="spike_run">اختبر حماية المفتاح</string>
+    <string name="spike_failed">ما كملش الاختبار. عاود المحاولة. وإن تكرر الفشل، خلّي كلمة سر الخزنة هي حمايتك الأساسية وصدّر نسخة مشفرة.</string>
     <string name="vault_generate_passphrase">ولّد عبارة من 6 كلمات</string>
     <string name="vault_generated_hint">اكتب هذه العبارة في مكان آمن. هي كلمة سر خزنتك؛ لا يوجد استرجاع.</string>
     <string name="vault_password_too_short">كلمة سر الخزنة يجب أن تكون 16 حرفًا على الأقل. ولّد عبارة من 6 كلمات أو اكتب أطول.</string>
@@ -491,4 +491,14 @@
     <string name="biometric_lock_description">قفل واجهة اختياري فقط. لا يفتح الخزنة، فهي تبقى تطلب كلمة سرها.</string>
     <string name="biometric_unlock_title">فتح التطبيق</string>
     <string name="biometric_unlock">افتح بالبصمة</string>
+    <string name="protection_result_title">نتيجة اختبار الحماية</string>
+    <string name="protection_key_ok">مفتاح الجهاز يخدم، والبيانات المعدّلة تُرفض.</string>
+    <string name="protection_level_strongbox">المستوى: الأعلى. المفتاح يعيش في شريحة أمان مخصصة.</string>
+    <string name="protection_advice_strongbox">هذا أقوى مكان يقدر الهاتف يحفظ فيه هذا المفتاح. وكلمة سر خزنتك تبقى الأهم.</string>
+    <string name="protection_level_tee">المستوى: عالٍ. المفتاح يعيش في منطقة معزولة من المعالج.</string>
+    <string name="protection_advice_tee">حماية جيدة ضد السرقة والاستخراج العاديين. خلّي كلمة سر خزنة قوية وتصديرًا مشفرًا.</string>
+    <string name="protection_level_software">المستوى: أساسي. المفتاح محمي ببرمجيات النظام، ماشي بعتاد مخصص.</string>
+    <string name="protection_advice_software">ما زال تطبيق عادي ما يقدرش ينسخه، بصح نظام مخترق يقدر يوصل أعمق. اعتمد على كلمة سر خزنتك أولًا، وحدّث هاتفك، وصدّر نسخة مشفرة.</string>
+    <string name="protection_level_unknown">المستوى: غير معروف. الهاتف ما أعلنش وين يعيش المفتاح.</string>
+    <string name="protection_advice_unknown">اعتبرها حماية أساسية. اعتمد على كلمة سر خزنتك أولًا وصدّر نسخة مشفرة.</string>
 </resources>

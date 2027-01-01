@@ -105,28 +105,75 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            var spikeResult by remember { mutableStateOf<String?>(null) }
-            var spikeBusy by remember { mutableStateOf(false) }
+            var protectionLevel by remember { mutableStateOf<DeviceKeySpike.Level?>(null) }
+            var protectionFailed by remember { mutableStateOf(false) }
+            var protectionBusy by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
-            val spikeFailed = stringResource(R.string.spike_failed)
             Text(stringResource(R.string.spike_title))
             OutlinedButton(
                 onClick = {
-                    spikeBusy = true
+                    protectionBusy = true
                     scope.launch {
-                        spikeResult = try {
-                            DeviceKeySpike.run()
+                        try {
+                            protectionLevel = DeviceKeySpike.run()
                         } catch (e: Exception) {
-                            spikeFailed + " (" + e.javaClass.simpleName + ": " + (e.message ?: "no message") + ")"
+                            protectionFailed = true
                         }
-                        spikeBusy = false
+                        protectionBusy = false
                     }
                 },
-                enabled = !spikeBusy,
+                enabled = !protectionBusy,
             ) {
                 Text(stringResource(R.string.spike_run))
             }
-            spikeResult?.let { Text(it) }
+            protectionLevel?.let { level ->
+                AlertDialog(
+                    onDismissRequest = { protectionLevel = null },
+                    title = { Text(stringResource(R.string.protection_result_title)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.protection_key_ok))
+                            Text(
+                                stringResource(
+                                    when (level) {
+                                        DeviceKeySpike.Level.STRONGBOX -> R.string.protection_level_strongbox
+                                        DeviceKeySpike.Level.TEE -> R.string.protection_level_tee
+                                        DeviceKeySpike.Level.SOFTWARE -> R.string.protection_level_software
+                                        DeviceKeySpike.Level.UNKNOWN -> R.string.protection_level_unknown
+                                    },
+                                ),
+                            )
+                            Text(
+                                stringResource(
+                                    when (level) {
+                                        DeviceKeySpike.Level.STRONGBOX -> R.string.protection_advice_strongbox
+                                        DeviceKeySpike.Level.TEE -> R.string.protection_advice_tee
+                                        DeviceKeySpike.Level.SOFTWARE -> R.string.protection_advice_software
+                                        DeviceKeySpike.Level.UNKNOWN -> R.string.protection_advice_unknown
+                                    },
+                                ),
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { protectionLevel = null }) {
+                            Text(stringResource(R.string.text_ok))
+                        }
+                    },
+                )
+            }
+            if (protectionFailed) {
+                AlertDialog(
+                    onDismissRequest = { protectionFailed = false },
+                    title = { Text(stringResource(R.string.protection_result_title)) },
+                    text = { Text(stringResource(R.string.spike_failed)) },
+                    confirmButton = {
+                        TextButton(onClick = { protectionFailed = false }) {
+                            Text(stringResource(R.string.text_ok))
+                        }
+                    },
+                )
+            }
         }
 
         when {

@@ -460,9 +460,9 @@
     <string name="vault_filekey_generate">Generate file key</string>
     <string name="vault_filekey_loss_warning">Losing this key means losing every file protected by it. Keep an encrypted vault export as backup.</string>
     <string name="text_from_vault">From vault</string>
-    <string name="spike_title">Device-bound key test (phase 0)</string>
-    <string name="spike_run">Run HPKE + Keystore test</string>
-    <string name="spike_failed">Test failed. See the phase 0 report.</string>
+    <string name="spike_title">Key strength and protection level</string>
+    <string name="spike_run">Test key protection</string>
+    <string name="spike_failed">The test could not finish. Try again. If it keeps failing, keep your vault password as your main protection and export an encrypted backup.</string>
     <string name="vault_generate_passphrase">Generate 6-word passphrase</string>
     <string name="vault_generated_hint">Write this passphrase down somewhere safe. It is your vault password; there is no recovery.</string>
     <string name="vault_password_too_short">Vault password must be at least 16 characters. Generate a 6-word passphrase or type a longer one.</string>
@@ -475,4 +475,14 @@
     <string name="biometric_lock_description">Optional interface lock only. It does not open the vault, which still asks for its password.</string>
     <string name="biometric_unlock_title">Unlock app</string>
     <string name="biometric_unlock">Unlock with fingerprint</string>
+    <string name="protection_result_title">Protection test result</string>
+    <string name="protection_key_ok">The device key works, and altered data is rejected.</string>
+    <string name="protection_level_strongbox">Level: highest. The key lives in a dedicated security chip.</string>
+    <string name="protection_advice_strongbox">This is the strongest place a phone can keep this key. Your vault password still matters most.</string>
+    <string name="protection_level_tee">Level: high. The key lives in an isolated area of the processor.</string>
+    <string name="protection_advice_tee">Good protection against ordinary theft and extraction. Keep a strong vault password and an encrypted export.</string>
+    <string name="protection_level_software">Level: basic. The key is protected by the system software, not by dedicated hardware.</string>
+    <string name="protection_advice_software">It still cannot be copied by an ordinary app, but a compromised system could reach deeper. Rely on your vault password first, keep the phone updated, and export an encrypted backup.</string>
+    <string name="protection_level_unknown">Level: unknown. The phone did not report where the key lives.</string>
+    <string name="protection_advice_unknown">Treat it as basic protection. Rely on your vault password first and export an encrypted backup.</string>
 </resources>

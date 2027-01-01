@@ -168,6 +168,13 @@ func Open(password, file []byte) ([]byte, error) {
 	return content, err
 }
 
+// OpenWithIndex is Open plus the position (0 or 1) of the slot the
+// password opened, so the caller can pick that slot's device-bound
+// Keystore key set. Both slots are always tried.
+func OpenWithIndex(password, file []byte) ([]byte, int, error) {
+	return openWithIndex(password, file)
+}
+
 func openWithIndex(password, file []byte) ([]byte, int, error) {
 	if len(file) != FileSize {
 		return nil, -1, ErrOpen

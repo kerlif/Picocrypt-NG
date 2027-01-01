@@ -42,7 +42,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.picocrypt_ng.picocrypt_ng.R
 import io.github.picocrypt_ng.picocrypt_ng.AppLock
-import io.github.picocrypt_ng.picocrypt_ng.DeviceKeySpike
+import io.github.picocrypt_ng.picocrypt_ng.DeviceIdentity
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -146,78 +146,6 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     ) {
         if (state.busy) {
             CircularProgressIndicator()
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            var protectionLevel by remember { mutableStateOf<DeviceKeySpike.Level?>(null) }
-            var protectionFailed by remember { mutableStateOf(false) }
-            var protectionBusy by remember { mutableStateOf(false) }
-            val scope = rememberCoroutineScope()
-            Text(stringResource(R.string.spike_title))
-            OutlinedButton(
-                onClick = {
-                    protectionBusy = true
-                    scope.launch {
-                        try {
-                            protectionLevel = DeviceKeySpike.run()
-                        } catch (e: Exception) {
-                            protectionFailed = true
-                        }
-                        protectionBusy = false
-                    }
-                },
-                enabled = !protectionBusy,
-            ) {
-                Text(stringResource(R.string.spike_run))
-            }
-            protectionLevel?.let { level ->
-                AlertDialog(
-                    onDismissRequest = { protectionLevel = null },
-                    title = { Text(stringResource(R.string.protection_result_title)) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.protection_key_ok))
-                            Text(
-                                stringResource(
-                                    when (level) {
-                                        DeviceKeySpike.Level.STRONGBOX -> R.string.protection_level_strongbox
-                                        DeviceKeySpike.Level.TEE -> R.string.protection_level_tee
-                                        DeviceKeySpike.Level.SOFTWARE -> R.string.protection_level_software
-                                        DeviceKeySpike.Level.UNKNOWN -> R.string.protection_level_unknown
-                                    },
-                                ),
-                            )
-                            Text(
-                                stringResource(
-                                    when (level) {
-                                        DeviceKeySpike.Level.STRONGBOX -> R.string.protection_advice_strongbox
-                                        DeviceKeySpike.Level.TEE -> R.string.protection_advice_tee
-                                        DeviceKeySpike.Level.SOFTWARE -> R.string.protection_advice_software
-                                        DeviceKeySpike.Level.UNKNOWN -> R.string.protection_advice_unknown
-                                    },
-                                ),
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { protectionLevel = null }) {
-                            Text(stringResource(R.string.text_ok))
-                        }
-                    },
-                )
-            }
-            if (protectionFailed) {
-                AlertDialog(
-                    onDismissRequest = { protectionFailed = false },
-                    title = { Text(stringResource(R.string.protection_result_title)) },
-                    text = { Text(stringResource(R.string.spike_failed)) },
-                    confirmButton = {
-                        TextButton(onClick = { protectionFailed = false }) {
-                            Text(stringResource(R.string.text_ok))
-                        }
-                    },
-                )
-            }
         }
 
         when {
@@ -362,6 +290,94 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.vault_filekey_generate))
+                }
+                state.deviceIdentity?.let { deviceInfo ->
+                    var protectionLevel by remember { mutableStateOf<DeviceIdentity.Level?>(null) }
+                    var protectionFailed by remember { mutableStateOf(false) }
+                    var protectionBusy by remember { mutableStateOf(false) }
+                    val scope = rememberCoroutineScope()
+                    Text(stringResource(R.string.device_identity_section))
+                    Text(stringResource(R.string.device_identity_hint))
+                    Text(stringResource(R.string.identity_fingerprint) + ": " + deviceInfo.fingerprint)
+                    Text(
+                        stringResource(
+                            when (deviceInfo.level) {
+                                DeviceIdentity.Level.STRONGBOX -> R.string.protection_level_strongbox
+                                DeviceIdentity.Level.TEE -> R.string.protection_level_tee
+                                DeviceIdentity.Level.SOFTWARE -> R.string.protection_level_software
+                                DeviceIdentity.Level.UNKNOWN -> R.string.protection_level_unknown
+                            },
+                        ),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = { copySensitive(context, deviceInfo.publicIdentity) },
+                        ) { Text(stringResource(R.string.identity_copy_public)) }
+                        OutlinedButton(
+                            onClick = {
+                                protectionBusy = true
+                                scope.launch {
+                                    try {
+                                        protectionLevel = viewModel.deviceKeys()
+                                            ?.protectionTest()
+                                            ?: throw IllegalStateException("no device key")
+                                    } catch (e: Exception) {
+                                        protectionFailed = true
+                                    }
+                                    protectionBusy = false
+                                }
+                            },
+                            enabled = !protectionBusy,
+                        ) { Text(stringResource(R.string.spike_run)) }
+                    }
+                    protectionLevel?.let { level ->
+                        AlertDialog(
+                            onDismissRequest = { protectionLevel = null },
+                            title = { Text(stringResource(R.string.protection_result_title)) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(stringResource(R.string.protection_key_ok))
+                                    Text(
+                                        stringResource(
+                                            when (level) {
+                                                DeviceIdentity.Level.STRONGBOX -> R.string.protection_level_strongbox
+                                                DeviceIdentity.Level.TEE -> R.string.protection_level_tee
+                                                DeviceIdentity.Level.SOFTWARE -> R.string.protection_level_software
+                                                DeviceIdentity.Level.UNKNOWN -> R.string.protection_level_unknown
+                                            },
+                                        ),
+                                    )
+                                    Text(
+                                        stringResource(
+                                            when (level) {
+                                                DeviceIdentity.Level.STRONGBOX -> R.string.protection_advice_strongbox
+                                                DeviceIdentity.Level.TEE -> R.string.protection_advice_tee
+                                                DeviceIdentity.Level.SOFTWARE -> R.string.protection_advice_software
+                                                DeviceIdentity.Level.UNKNOWN -> R.string.protection_advice_unknown
+                                            },
+                                        ),
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { protectionLevel = null }) {
+                                    Text(stringResource(R.string.text_ok))
+                                }
+                            },
+                        )
+                    }
+                    if (protectionFailed) {
+                        AlertDialog(
+                            onDismissRequest = { protectionFailed = false },
+                            title = { Text(stringResource(R.string.protection_result_title)) },
+                            text = { Text(stringResource(R.string.spike_failed)) },
+                            confirmButton = {
+                                TextButton(onClick = { protectionFailed = false }) {
+                                    Text(stringResource(R.string.text_ok))
+                                }
+                            },
+                        )
+                    }
                 }
                 Text(stringResource(R.string.identity_section))
                 Text(stringResource(R.string.identity_hint))

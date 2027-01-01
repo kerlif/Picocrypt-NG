@@ -1,6 +1,7 @@
 package io.github.picocrypt_ng.picocrypt_ng
 
 import android.app.Application
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ data class VaultUiState(
     val unlocked: Boolean = false,
     val entries: List<VaultEntry> = emptyList(),
     val identities: List<VaultIdentity> = emptyList(),
+    val deviceIdentity: DeviceIdentityInfo? = null,
     val contacts: List<VaultContact> = emptyList(),
     val busy: Boolean = false,
     val showError: Boolean = false,
@@ -57,6 +59,26 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     // Decrypted import waiting for confirmation; never persisted or
     // shown beyond names/types until the user confirms the merge.
     private var pendingImport: VaultSlotContent? = null
+
+    // Device-bound identity of the open slot (API 31+); private keys
+    // stay in Keystore, this holder only carries the callbacks.
+    private var device: DeviceIdentity? = null
+
+    fun deviceKeys(): DeviceIdentity? = if (_state.value.unlocked) device else null
+
+    private suspend fun loadDevice(slot: Int): DeviceIdentityInfo? {
+        device = null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        val aliases = store.slotAliases().getOrNull(slot) ?: return null
+        val loaded = DeviceIdentity.load(aliases) ?: return null
+        device = loaded
+        val json = JSONObject(TextVaultBridge.devicePublicIdentity(loaded))
+        return DeviceIdentityInfo(
+            publicIdentity = json.getString("publicIdentity"),
+            fingerprint = json.getString("fingerprint"),
+            level = loaded.level,
+        )
+    }
     private var content: VaultSlotContent = VaultSlotContent()
 
     var lastActivityMs: Long = System.currentTimeMillis()
@@ -100,7 +122,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             store.writeNew(file)
             password = newPassword
             content = VaultSlotContent()
-            _state.update { it.copy(exists = true, unlocked = true, entries = emptyList()) }
+            val slot = JSONObject(
+                TextVaultBridge.openVaultWithSlot(newPassword, store.read()!!),
+            ).getInt("slot")
+            val deviceInfo = loadDevice(slot)
+            _state.update {
+                it.copy(
+                    exists = true, unlocked = true, entries = emptyList(),
+                    deviceIdentity = deviceInfo,
+                )
+            }
         }
     }
 
@@ -108,7 +139,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.busy || candidate.isEmpty()) return
         runOperation {
             val file = store.read() ?: throw IllegalStateException("no vault")
-            val decoded = VaultSchema.decode(TextVaultBridge.openVault(candidate, file))
+            val opened = JSONObject(TextVaultBridge.openVaultWithSlot(candidate, file))
+            val decoded = VaultSchema.decode(opened.getString("content"))
             // Public identity and fingerprints are derived, not stored.
             val identities = decoded.identities.map { identity ->
                 val json = JSONObject(TextVaultBridge.publicIdentityFor(identity))
@@ -129,10 +161,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             val enriched = decoded.copy(identities = identities, contacts = contacts)
             password = candidate
             content = enriched
+            val deviceInfo = loadDevice(opened.getInt("slot"))
             _state.update {
                 it.copy(
                     unlocked = true, entries = enriched.entries,
                     identities = enriched.identities, contacts = enriched.contacts,
+                    deviceIdentity = deviceInfo,
                 )
             }
         }
@@ -256,6 +290,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.busy) return
         runOperation {
             store.deleteVault()
+            device = null
             content = VaultSlotContent()
             password = ""
             _state.update { VaultUiState(exists = false) }
@@ -286,13 +321,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun exportToContact(contact: VaultContact) {
         val sender = content.identities.firstOrNull()
-        if (_state.value.busy || !_state.value.unlocked || sender == null) {
+        if (_state.value.busy || !_state.value.unlocked || (sender == null && device == null)) {
             _state.update { it.copy(showError = true) }
             return
         }
         runOperation {
             val payload = VaultSchema.encode(content)
-            val text = TextVaultBridge.sealExportRecipient(sender, contact.publicIdentity, payload)
+            val text = if (sender != null) {
+                TextVaultBridge.sealExportRecipient(sender, contact.publicIdentity, payload)
+            } else {
+                TextVaultBridge.sealExportFromDevice(device!!, contact.publicIdentity, payload)
+            }
             _state.update { it.copy(exportText = text, exportFileName = exportFileNameFor(contact.name)) }
         }
     }
@@ -312,7 +351,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             var senderFingerprint = ""
             val payload = when {
                 text.startsWith("3DNE1:") -> when (TextVaultBridge.exportMode(text)) {
-                    1L -> {
+                    1L, 3L -> {
                         var opened: String? = null
                         for (identity in content.identities) {
                             try {
@@ -324,6 +363,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                                 break
                             } catch (e: Exception) {
                                 // Try the next identity of the open slot.
+                            }
+                        }
+                        if (opened == null && device != null) {
+                            try {
+                                val json = JSONObject(
+                                    TextVaultBridge.openExportWithDevice(device!!, text),
+                                )
+                                senderFingerprint = json.getString("senderFingerprint")
+                                opened = json.getString("payload")
+                            } catch (e: Exception) {
+                                // Not addressed to this device identity.
                             }
                         }
                         opened ?: throw IllegalStateException("no identity opens export")
@@ -397,6 +447,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun lock() {
         pendingImport = null
+        device = null
         content = VaultSlotContent()
         TextVaultBridge.clearVaultKeyfile()
         password = ""

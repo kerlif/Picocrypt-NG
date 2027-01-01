@@ -472,6 +472,8 @@
     <string name="protection_level_unknown">Level: unknown. The phone did not report where the key lives.</string>
     <string name="protection_advice_unknown">Treat it as basic protection. Rely on your vault password first and export an encrypted backup.</string>
     <string name="vault_decoy_description">A second password that opens a separate, plausible vault. If someone forces you to unlock, give this one and your real entries stay hidden. Set it now; it cannot be added later, and put a few believable entries inside.</string>
+    <string name="device_identity_section">This device identity</string>
+    <string name="device_identity_hint">Bound to this phone and this vault slot. It cannot be exported, and clearing app data or uninstalling removes it. Share its public identity (3DNI1) so others can write to this device.</string>
     <string name="identity_section">My identities</string>
     <string name="identity_name">Identity name</string>
     <string name="identity_create">Create identity</string>

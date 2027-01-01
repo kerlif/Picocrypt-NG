@@ -502,6 +502,8 @@
     <string name="protection_level_unknown">المستوى: غير معروف. الهاتف ما أعلنش وين يعيش المفتاح.</string>
     <string name="protection_advice_unknown">اعتبرها حماية أساسية. اعتمد على كلمة سر خزنتك أولًا وصدّر نسخة مشفرة.</string>
     <string name="vault_decoy_description">كلمة سر ثانية تفتح خزنة منفصلة تبدو حقيقية. إن أجبرك أحد على الفتح أعطه هذه وتبقى أسرارك الحقيقية مخفية. ضعها الآن؛ لا يمكن إضافتها لاحقًا، وضع داخلها بضع عناصر مقنعة.</string>
+    <string name="device_identity_section">هوية هذا الجهاز</string>
+    <string name="device_identity_hint">مرتبطة بهذا الهاتف وهذه الخانة. ما تتصدرش، ومسح بيانات التطبيق أو حذفه يزيلها. شارك هويتها العامة (3DNI1) باش يكتب الآخرون لهذا الجهاز.</string>
     <string name="identity_section">هوياتي</string>
     <string name="identity_name">اسم الهوية</string>
     <string name="identity_create">إنشاء هوية</string>

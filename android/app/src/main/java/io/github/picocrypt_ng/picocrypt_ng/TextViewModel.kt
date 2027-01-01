@@ -96,6 +96,15 @@ class TextViewModel : ViewModel() {
         }
     }
 
+    /** Encrypts to a contact, signed by the slot device identity. */
+    fun encryptToRecipientFromDevice(device: DeviceIdentity, contact: VaultContact) {
+        val current = _state.value
+        if (current.busy || current.input.isEmpty()) return
+        runOperation {
+            TextVaultBridge.sealRecipientFromDevice(device, contact.publicIdentity, current.input)
+        }
+    }
+
     /** Encrypts under a 32-byte vault key entry (3DNK1). */
     fun encryptSymmetric(entry: VaultEntry) {
         val current = _state.value
@@ -107,9 +116,15 @@ class TextViewModel : ViewModel() {
      * Decrypts a 3DNR1 by trying the open slot identities. The sender
      * is trusted only when its fingerprint matches a contact.
      */
-    fun decryptRecipient(identities: List<VaultIdentity>, contacts: List<VaultContact>) {
+    fun decryptRecipient(
+        identities: List<VaultIdentity>,
+        contacts: List<VaultContact>,
+        device: DeviceIdentity? = null,
+    ) {
         val current = _state.value
-        if (current.busy || current.input.isEmpty() || identities.isEmpty()) return
+        if (current.busy || current.input.isEmpty() ||
+            (identities.isEmpty() && device == null)
+        ) return
         touch()
         _state.update { it.copy(busy = true, showError = false, senderStatus = 0, senderName = "") }
         viewModelScope.launch {
@@ -135,6 +150,27 @@ class TextViewModel : ViewModel() {
                     break
                 } catch (e: Exception) {
                     // Try the next identity; one generic error at the end.
+                }
+            }
+            if (!done && device != null) {
+                try {
+                    val json = JSONObject(
+                        TextVaultBridge.openRecipientWithDevice(device, current.input.trim()),
+                    )
+                    val fingerprint = json.getString("senderFingerprint")
+                    val contact = contacts.firstOrNull { it.fingerprint == fingerprint }
+                    _state.update {
+                        it.copy(
+                            busy = false,
+                            output = json.getString("content"),
+                            senderStatus = if (contact != null) 1 else 2,
+                            senderName = contact?.name ?: "",
+                            lastElapsedMs = System.currentTimeMillis() - started,
+                        )
+                    }
+                    done = true
+                } catch (e: Exception) {
+                    // Not addressed to this device identity.
                 }
             }
             if (!done) {

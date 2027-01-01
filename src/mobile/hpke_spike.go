@@ -37,6 +37,16 @@ func (k *keystoreExchanger) ECDH(remote *ecdh.PublicKey) ([]byte, error) {
 
 var errHpkeSpike = errors.New("hpke spike failed")
 
+// newKeystoreExchanger wraps a Kotlin Keystore ECDH callback as an
+// ecdh.KeyExchanger for HPKE DHKEM(P-256).
+func newKeystoreExchanger(publicKey []byte, callback ECDHExchanger) (*keystoreExchanger, error) {
+	pub, err := ecdh.P256().NewPublicKey(publicKey)
+	if err != nil || callback == nil {
+		return nil, errHpkeSpike
+	}
+	return &keystoreExchanger{pub: pub, callback: callback}, nil
+}
+
 // HpkeSpike is the phase 0 device-bound-key prototype: it seals a
 // fixed test message to the Keystore public key with HPKE
 // DHKEM(P-256, HKDF-SHA256) + HKDF-SHA256 + ChaCha20-Poly1305, then

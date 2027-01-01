@@ -142,7 +142,10 @@ fun TextScreen(
                 onClick = {
                     when {
                         state.input.trim().startsWith("3DNR1:") ->
-                            viewModel.decryptRecipient(vaultState.identities, vaultState.contacts)
+                            viewModel.decryptRecipient(
+                                vaultState.identities, vaultState.contacts,
+                                vaultViewModel.deviceKeys(),
+                            )
                         state.input.trim().startsWith("3DNK1:") ->
                             viewModel.decryptSymmetric(vaultState.entries.filter { it.isFileKey })
                         else -> viewModel.decrypt()
@@ -161,7 +164,8 @@ fun TextScreen(
             OutlinedButton(
                 onClick = { showRecipientPicker = true },
                 enabled = !state.busy && state.input.isNotEmpty() && vaultState.unlocked &&
-                    vaultState.identities.isNotEmpty() && vaultState.contacts.isNotEmpty(),
+                    (vaultState.identities.isNotEmpty() || vaultState.deviceIdentity != null) &&
+                        vaultState.contacts.isNotEmpty(),
                 modifier = Modifier.weight(1f),
             ) { Text(stringResource(R.string.text_to_recipient)) }
             OutlinedButton(
@@ -172,7 +176,8 @@ fun TextScreen(
             ) { Text(stringResource(R.string.text_with_key)) }
         }
         if (vaultState.unlocked &&
-            (vaultState.identities.isEmpty() || vaultState.contacts.isEmpty())
+            ((vaultState.identities.isEmpty() && vaultState.deviceIdentity == null) ||
+                vaultState.contacts.isEmpty())
         ) {
             Text(stringResource(R.string.text_need_vault))
         }
@@ -268,7 +273,14 @@ fun TextScreen(
                 Column {
                     vaultState.contacts.forEach { contact ->
                         TextButton(onClick = {
-                            viewModel.encryptToRecipient(vaultState.identities.first(), contact)
+                            val sender = vaultState.identities.firstOrNull()
+                            if (sender != null) {
+                                viewModel.encryptToRecipient(sender, contact)
+                            } else {
+                                vaultViewModel.deviceKeys()?.let { device ->
+                                    viewModel.encryptToRecipientFromDevice(device, contact)
+                                }
+                            }
                             showRecipientPicker = false
                         }) { Text(contact.name) }
                     }

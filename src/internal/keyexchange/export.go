@@ -7,6 +7,8 @@ package keyexchange
 //	  signed by the sender identity inside the ciphertext, exactly as
 //	  3DNR1 but domain-separated by prefix and HPKE info, so a 3DNR1
 //	  message can never be replayed as an export or vice versa.
+//	mode 3 (device recipient): version | 3 | enc(65) | HPKE
+//	  ciphertext+tag, DHKEM(P-256) to a device-bound identity.
 //	mode 2 (password): version | 2 | salt(16) | nonce(24) |
 //	  ciphertext+tag, Argon2id (64 MiB, 3 passes, 4 lanes, the known
 //	  textcrypt profile) then XChaCha20-Poly1305, prefix and header
@@ -26,8 +28,9 @@ import (
 )
 
 const (
-	exportModeRecipient = 1
-	exportModePassword  = 2
+	exportModeRecipient       = 1
+	exportModePassword        = 2
+	exportModeDeviceRecipient = 3
 
 	exportPasswordHeaderLen = 2 + saltLen + nonceLen
 )
@@ -35,14 +38,35 @@ const (
 // SealExportRecipient exports payload to the recipient public identity,
 // signed by the sender identity inside the ciphertext.
 func SealExportRecipient(sender Identity, recipient PublicIdentity, payload []byte) (string, error) {
-	return sealRecipient(prefixExport, "3dn key export v1", sender, recipient, payload)
+	s, err := PortableSender(sender)
+	if err != nil {
+		return "", err
+	}
+	return sealRecipient(prefixExport, "3dn key export v1", s, recipient, payload, true)
+}
+
+// SealExportRecipientSigned is SealExportRecipient with any Sender,
+// including a device-bound identity signing through Keystore. The
+// payload never contains device-bound private keys.
+func SealExportRecipientSigned(sender Sender, recipient PublicIdentity, payload []byte) (string, error) {
+	return sealRecipient(prefixExport, "3dn key export v1", sender, recipient, payload, true)
 }
 
 // OpenExportRecipient opens a recipient-mode 3DNE1 with one identity
 // and verifies the sender signature. It returns the sender public
 // identity (trust is the caller's contact check) and the payload.
 func OpenExportRecipient(recipient Identity, message string) (PublicIdentity, []byte, error) {
-	return openRecipient(prefixExport, "3dn key export v1", recipient, message)
+	opener, err := PortableOpener(recipient)
+	if err != nil {
+		return PublicIdentity{}, nil, err
+	}
+	return openRecipient(prefixExport, "3dn key export v1", opener, message, true)
+}
+
+// OpenExportRecipientWith is OpenExportRecipient with any Opener,
+// including a device-bound identity opening through Keystore.
+func OpenExportRecipientWith(opener Opener, message string) (PublicIdentity, []byte, error) {
+	return openRecipient(prefixExport, "3dn key export v1", opener, message, true)
 }
 
 // SealExportPassword exports payload under a backup password. The
@@ -108,7 +132,8 @@ func ExportMode(message string) (int, error) {
 	}
 	blob, err := base64.StdEncoding.DecodeString(strings.TrimSpace(message[len(prefixExport):]))
 	if err != nil || len(blob) < 2 || blob[0] != version ||
-		(blob[1] != exportModeRecipient && blob[1] != exportModePassword) {
+		(blob[1] != exportModeRecipient && blob[1] != exportModePassword &&
+			blob[1] != exportModeDeviceRecipient) {
 		return 0, ErrOpen
 	}
 	return int(blob[1]), nil

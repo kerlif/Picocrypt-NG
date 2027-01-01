@@ -94,6 +94,19 @@ object TextVaultBridge {
             }
         }
 
+    /** OpenVault plus the opened slot position, as JSON {content, slot}. */
+    suspend fun openVaultWithSlot(password: String, file: ByteArray): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                val passwordBytes = password.toByteArray(Charsets.UTF_8)
+                try {
+                    Mobile.openVaultWithSlot(passwordBytes, file)
+                } finally {
+                    passwordBytes.fill(0)
+                }
+            }
+        }
+
     suspend fun saveVault(password: String, file: ByteArray, content: String): ByteArray =
         mutex.withLock {
             withContext(Dispatchers.Default) {
@@ -206,6 +219,57 @@ object TextVaultBridge {
             withContext(Dispatchers.Default) {
                 Mobile.openExportFromRecipient(
                     identity.agreementPrivate, identity.signingSeed, message,
+                )
+            }
+        }
+
+    suspend fun devicePublicIdentity(device: DeviceIdentity): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                Mobile.devicePublicIdentity("", device.agreementPublic, device.signingPublic)
+            }
+        }
+
+    suspend fun sealRecipientFromDevice(
+        device: DeviceIdentity,
+        recipientPublic: String,
+        plaintext: String,
+    ): String = mutex.withLock {
+        withContext(Dispatchers.Default) {
+            Mobile.sealRecipientFromDevice(
+                device.agreementPublic, device.signingPublic, device.signer(),
+                recipientPublic, plaintext,
+            )
+        }
+    }
+
+    suspend fun openRecipientWithDevice(device: DeviceIdentity, message: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                Mobile.openRecipientWithDevice(
+                    device.agreementPublic, device.signingPublic, device.exchanger(), message,
+                )
+            }
+        }
+
+    suspend fun sealExportFromDevice(
+        device: DeviceIdentity,
+        recipientPublic: String,
+        payload: String,
+    ): String = mutex.withLock {
+        withContext(Dispatchers.Default) {
+            Mobile.sealExportFromDevice(
+                device.agreementPublic, device.signingPublic, device.signer(),
+                recipientPublic, payload,
+            )
+        }
+    }
+
+    suspend fun openExportWithDevice(device: DeviceIdentity, message: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                Mobile.openExportWithDevice(
+                    device.agreementPublic, device.signingPublic, device.exchanger(), message,
                 )
             }
         }

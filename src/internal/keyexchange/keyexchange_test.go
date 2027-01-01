@@ -2,6 +2,11 @@ package keyexchange
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/ecdh"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"strings"
 	"testing"
@@ -226,4 +231,124 @@ func FuzzOpenRecipient(f *testing.F) {
 			t.Fatal("output on failure")
 		}
 	})
+}
+
+// Device-bound identity (phase 5): P-256 keys stand in for Keystore
+// keys here; on device the private halves never leave Keystore and
+// sign/agree through callbacks.
+func deviceKeys(t *testing.T) (Sender, Opener, PublicIdentity) {
+	t.Helper()
+	agree, err := ecdh.P256().GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signing, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub, err := DevicePublic("جهاز", agree.PublicKey().Bytes(),
+		elliptic.Marshal(elliptic.P256(), signing.X, signing.Y))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sender := Sender{Public: pub, Sign: func(transcript []byte) ([]byte, error) {
+		digest := sha256.Sum256(transcript)
+		return ecdsa.SignASN1(rand.Reader, signing, digest[:])
+	}}
+	return sender, Opener{Public: pub, PrivateKey: agree}, pub
+}
+
+func TestDeviceIdentityPublicRoundtrip(t *testing.T) {
+	_, _, pub := deviceKeys(t)
+	encoded, err := EncodePublic(pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := DecodePublic(encoded)
+	if err != nil || decoded.Type != IdentityDevice ||
+		decoded.Fingerprint() != pub.Fingerprint() || decoded.Name != "جهاز" {
+		t.Fatalf("device identity roundtrip: %v %+v", err, decoded)
+	}
+}
+
+func TestDeviceRecipientRoundtrip(t *testing.T) {
+	sender, opener, pub := deviceKeys(t)
+	sealed, err := SealRecipientSigned(sender, pub, testPlaintext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotSender, opened, err := OpenRecipientWith(opener, sealed)
+	if err != nil || !bytes.Equal(opened, testPlaintext) ||
+		gotSender.Fingerprint() != pub.Fingerprint() {
+		t.Fatalf("device roundtrip: %v %q", err, opened)
+	}
+	// A portable identity cannot open device-recipient text, and a
+	// device opener cannot open portable-recipient text.
+	if _, out, err := OpenRecipient(recipientIdentity(), sealed); err == nil || out != nil {
+		t.Fatal("portable identity must not open device text")
+	}
+	portableSealed, err := SealRecipient(senderIdentity(),
+		mustPublic(t, recipientIdentity()), testPlaintext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, out, err := OpenRecipientWith(opener, portableSealed); err == nil || out != nil {
+		t.Fatal("device identity must not open portable text")
+	}
+	// Device sender to portable recipient, and portable sender to
+	// device recipient, both verify.
+	cross, err := SealRecipientSigned(sender, mustPublic(t, recipientIdentity()), testPlaintext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotSender, opened, err = OpenRecipient(recipientIdentity(), cross)
+	if err != nil || !bytes.Equal(opened, testPlaintext) ||
+		gotSender.Fingerprint() != pub.Fingerprint() {
+		t.Fatalf("device-to-portable: %v %q", err, opened)
+	}
+	cross2, err := SealRecipient(senderIdentity(), pub, testPlaintext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, opened, err = OpenRecipientWith(opener, cross2); err != nil ||
+		!bytes.Equal(opened, testPlaintext) {
+		t.Fatalf("portable-to-device: %v %q", err, opened)
+	}
+}
+
+func mustPublic(t *testing.T, id Identity) PublicIdentity {
+	t.Helper()
+	pub, err := id.Public("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pub
+}
+
+func TestDeviceExportMode3(t *testing.T) {
+	sender, opener, pub := deviceKeys(t)
+	sealed, err := SealExportRecipientSigned(sender, pub, testPlaintext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mode, err := ExportMode(sealed)
+	if err != nil || mode != 3 {
+		t.Fatalf("export mode %d %v", mode, err)
+	}
+	if _, out, err := OpenExportRecipient(recipientIdentity(), sealed); err == nil || out != nil {
+		t.Fatal("portable identity must not open device export")
+	}
+	gotSender, payload, err := OpenExportRecipientWith(opener, sealed)
+	if err != nil || !bytes.Equal(payload, testPlaintext) ||
+		gotSender.Fingerprint() != pub.Fingerprint() {
+		t.Fatalf("device export: %v %q", err, payload)
+	}
+	// A device recipient message is not an export and vice versa.
+	text, err := SealRecipientSigned(sender, pub, testPlaintext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, out, err := OpenExportRecipientWith(opener, text); err == nil || out != nil {
+		t.Fatal("recipient text must not open as export")
+	}
 }

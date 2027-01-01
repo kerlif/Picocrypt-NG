@@ -215,16 +215,26 @@ Thank you to the significant contributors on [Open Collective](https://opencolle
 </ul>
 <!-- Last updated July 12, 2024 -->
 
-## Device-bound key protection test (Android)
+## Device-bound identity (Android)
 
-The Vault tab's protection test checks the device-bound key planned for
-this fork. It generates a P-256 ECDH key inside Android Keystore
-(StrongBox first, with automatic fallback), seals a fixed test message
-to its public key with HPKE DHKEM(P-256, HKDF-SHA256) + HKDF-SHA256 +
-ChaCha20-Poly1305 through Go's `crypto/hpke`, opens it through a
-gomobile callback that runs ECDH inside Keystore, and verifies that a
-one-byte tamper is rejected. The private key never leaves Keystore; Go
-only receives the ECDH shared secret for one ephemeral public key.
+On Android 12 (API 31) and newer, each vault slot has a device-bound
+identity: P-256 ECDH agreement and P-256 ECDSA signing keys generated
+inside Android Keystore at vault creation or upgrade (StrongBox first,
+with automatic fallback; both slot sets are always generated together,
+even for an unused slot). The public half is a type-2 `3DNI1` identity
+others can write to; recipient text to it is HPKE DHKEM(P-256,
+HKDF-SHA256) + HKDF-SHA256 + ChaCha20-Poly1305 through Go's
+`crypto/hpke`, opened through a gomobile callback that runs ECDH
+inside Keystore, and its signatures are ECDSA P-256/SHA-256 in ASN.1
+DER form. Private keys never leave Keystore, are never exported, and
+are excluded from every export payload. Clearing app data or
+uninstalling removes them with the app; verify that on a real device
+before relying on it, and keep an encrypted export as the recovery
+path. Below API 31 the device identity is hidden.
+
+The Vault tab's protection test runs on the open slot's real agreement
+key: it seals a fixed test message to its public key, opens it through
+Keystore, and verifies that a one-byte tamper is rejected.
 
 The result popup shows only the protection level reported by
 `KeyInfo.securityLevel`, with plain guidance per level:

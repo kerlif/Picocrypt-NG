@@ -1,6 +1,7 @@
 package mobile
 
 import (
+	"encoding/json"
 	"errors"
 	"unicode/utf8"
 
@@ -62,6 +63,29 @@ func OpenVault(password []byte, file []byte) (string, error) {
 		return "", vaultslots.ErrOpen
 	}
 	return string(content), nil
+}
+
+// OpenVaultWithSlot is OpenVault plus the opened slot position (0 or
+// 1) as JSON {content, slot}, so the app can use that slot's
+// device-bound Keystore identity. The password slice is wiped.
+func OpenVaultWithSlot(password []byte, file []byte) (string, error) {
+	defer wipeBytes(password)
+	content, slot, err := vaultslots.OpenWithIndex(password, file)
+	if err != nil {
+		return "", err
+	}
+	defer wipeBytes(content)
+	if !utf8.Valid(content) {
+		return "", vaultslots.ErrOpen
+	}
+	out, err := json.Marshal(map[string]any{
+		"content": string(content),
+		"slot":    slot,
+	})
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
 }
 
 // SaveVault re-seals the slot the password opens, preserving the other

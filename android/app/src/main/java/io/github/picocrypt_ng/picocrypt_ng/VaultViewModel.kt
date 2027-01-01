@@ -8,10 +8,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.json.JSONArray
 import org.json.JSONObject
 
-data class VaultEntry(val name: String, val secret: String, val type: String = TYPE_PASSWORD) {
+data class VaultEntry(
+    val name: String,
+    val secret: String,
+    val type: String = TYPE_PASSWORD,
+    val createdAtMs: Long = 0,
+    val expiresAtMs: Long? = null,
+    val wrapped: Boolean = false,
+) {
     val isFileKey: Boolean get() = type == TYPE_FILE_KEY
 
     companion object {
@@ -24,6 +30,8 @@ data class VaultUiState(
     val exists: Boolean = false,
     val unlocked: Boolean = false,
     val entries: List<VaultEntry> = emptyList(),
+    val identities: List<VaultIdentity> = emptyList(),
+    val contacts: List<VaultContact> = emptyList(),
     val busy: Boolean = false,
     val showError: Boolean = false,
     val exportText: String = "",
@@ -47,6 +55,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     // Decrypted import waiting for confirmation; never persisted or
     // shown beyond names/types until the user confirms the merge.
     private var pendingImport: List<VaultEntry>? = null
+    private var content: VaultSlotContent = VaultSlotContent()
 
     var lastActivityMs: Long = System.currentTimeMillis()
         private set
@@ -75,7 +84,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         runOperation {
-            val empty = encodeEntries(emptyList())
+            val empty = VaultSchema.encode(VaultSlotContent())
             val file = if (decoyPassword.isNullOrEmpty()) {
                 TextVaultBridge.createVault(newPassword, empty)
             } else {
@@ -83,11 +92,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     newPassword,
                     empty,
                     decoyPassword,
-                    encodeEntries(decoyEntries()),
+                    VaultSchema.encode(VaultSlotContent(entries = decoyEntries())),
                 )
             }
-            store.write(file)
+            store.writeNew(file)
             password = newPassword
+            content = VaultSlotContent()
             _state.update { it.copy(exists = true, unlocked = true, entries = emptyList()) }
         }
     }
@@ -96,15 +106,22 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.busy || candidate.isEmpty()) return
         runOperation {
             val file = store.read() ?: throw IllegalStateException("no vault")
-            val content = TextVaultBridge.openVault(candidate, file)
+            val decoded = VaultSchema.decode(TextVaultBridge.openVault(candidate, file))
             password = candidate
-            _state.update { it.copy(unlocked = true, entries = decodeEntries(content)) }
+            content = decoded
+            _state.update {
+                it.copy(
+                    unlocked = true, entries = decoded.entries,
+                    identities = decoded.identities, contacts = decoded.contacts,
+                )
+            }
         }
     }
 
     fun addEntry(name: String, secret: String) {
         if (name.isBlank() || secret.isEmpty()) return
-        persist(_state.value.entries + VaultEntry(name.trim(), secret))
+        persist(content.copy(entries = content.entries +
+            VaultEntry(name.trim(), secret, createdAtMs = System.currentTimeMillis())))
     }
 
     /** Generates a 32-byte CSPRNG file key entry (Base64 in the slot). */
@@ -114,20 +131,105 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         java.security.SecureRandom().nextBytes(key)
         val encoded = android.util.Base64.encodeToString(key, android.util.Base64.NO_WRAP)
         key.fill(0)
-        persist(_state.value.entries + VaultEntry(name.trim(), encoded, VaultEntry.TYPE_FILE_KEY))
+        persist(content.copy(entries = content.entries + VaultEntry(
+            name.trim(), encoded, VaultEntry.TYPE_FILE_KEY,
+            createdAtMs = System.currentTimeMillis(),
+        )))
     }
 
     fun deleteEntry(index: Int) {
-        persist(_state.value.entries.filterIndexed { i, _ -> i != index })
+        persist(content.copy(entries = content.entries.filterIndexed { i, _ -> i != index }))
     }
 
-    private fun persist(entries: List<VaultEntry>) {
+    private fun persist(updated: VaultSlotContent) {
         if (_state.value.busy || !_state.value.unlocked) return
         runOperation {
+            // Clear full error before any write when a limit is hit.
+            val encoded = VaultSchema.encode(updated)
             val file = store.read() ?: throw IllegalStateException("no vault")
-            val updated = TextVaultBridge.saveVault(password, file, encodeEntries(entries))
-            store.write(updated)
-            _state.update { it.copy(entries = entries) }
+            val saved = TextVaultBridge.saveVault(password, file, encoded)
+            store.write(saved)
+            content = updated
+            _state.update {
+                it.copy(
+                    entries = updated.entries, identities = updated.identities,
+                    contacts = updated.contacts,
+                )
+            }
+        }
+    }
+
+    /** Generates a portable identity inside the open slot only. */
+    fun addIdentity(name: String) {
+        if (name.isBlank() || _state.value.busy || !_state.value.unlocked) return
+        runOperation {
+            val json = JSONObject(TextVaultBridge.generateIdentity(name.trim()))
+            val identity = VaultIdentity(
+                name = name.trim(),
+                agreementPrivate = json.getString("agreementPrivate"),
+                signingSeed = json.getString("signingSeed"),
+                publicIdentity = json.getString("publicIdentity"),
+                createdAtMs = System.currentTimeMillis(),
+            )
+            val updated = content.copy(identities = content.identities + identity)
+            val encoded = VaultSchema.encode(updated)
+            val file = store.read() ?: throw IllegalStateException("no vault")
+            store.write(TextVaultBridge.saveVault(password, file, encoded))
+            content = updated
+            _state.update { it.copy(identities = updated.identities) }
+        }
+    }
+
+    /**
+     * Adds a contact to the open slot. The caller must already have
+     * confirmed the fingerprint through another channel; the stored
+     * fingerprint is recomputed from the public identity here.
+     */
+    fun addContact(name: String, publicIdentity: String) {
+        if (name.isBlank() || _state.value.busy || !_state.value.unlocked) return
+        runOperation {
+            val fingerprint = TextVaultBridge.identityFingerprint(publicIdentity.trim())
+            val contact = VaultContact(
+                name.trim(), publicIdentity.trim(), fingerprint,
+                System.currentTimeMillis(),
+            )
+            val updated = content.copy(contacts = content.contacts + contact)
+            val encoded = VaultSchema.encode(updated)
+            val file = store.read() ?: throw IllegalStateException("no vault")
+            store.write(TextVaultBridge.saveVault(password, file, encoded))
+            content = updated
+            _state.update { it.copy(contacts = updated.contacts) }
+        }
+    }
+
+    /**
+     * Wraps one sensitive entry under an extra Argon2id password
+     * (3DNT1). The slot then holds only the wrapped form.
+     */
+    fun wrapEntry(index: Int, itemPassword: String) {
+        val entry = content.entries.getOrNull(index) ?: return
+        if (entry.wrapped || itemPassword.isEmpty() || _state.value.busy) return
+        runOperation {
+            val sealed = TextVaultBridge.sealText(itemPassword, entry.secret)
+            val updated = content.copy(entries = content.entries.mapIndexed { i, e ->
+                if (i == index) e.copy(secret = sealed, wrapped = true) else e
+            })
+            val encoded = VaultSchema.encode(updated)
+            val file = store.read() ?: throw IllegalStateException("no vault")
+            store.write(TextVaultBridge.saveVault(password, file, encoded))
+            content = updated
+            _state.update { it.copy(entries = updated.entries) }
+        }
+    }
+
+    /** Deletes the vault and every device-bound key; used on recreate. */
+    fun deleteVault() {
+        if (_state.value.busy) return
+        runOperation {
+            store.deleteVault()
+            content = VaultSlotContent()
+            password = ""
+            _state.update { VaultUiState(exists = false) }
         }
     }
 
@@ -151,7 +253,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         ) return
         runOperation {
             val content = TextVaultBridge.openText(exportPassword, exportText.trim())
-            val entries = decodeEntries(content).filter { entry ->
+            val entries = VaultSchema.decode(content).entries.filter { entry ->
                 entry.name.isNotBlank() && entry.secret.isNotEmpty() &&
                     (entry.type == VaultEntry.TYPE_PASSWORD || entry.type == VaultEntry.TYPE_FILE_KEY)
             }
@@ -165,8 +267,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val pending = pendingImport ?: return
         pendingImport = null
         _state.update { it.copy(importPreview = null) }
-        val merged = _state.value.entries + pending.filterNot { it in _state.value.entries }
-        persist(merged)
+        val merged = content.entries + pending.filterNot { it in content.entries }
+        persist(content.copy(entries = merged))
     }
 
     fun cancelImport() {
@@ -184,6 +286,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun lock() {
         pendingImport = null
+        content = VaultSlotContent()
         TextVaultBridge.clearVaultKeyfile()
         password = ""
         _state.value = VaultUiState(exists = store.exists())
@@ -208,26 +311,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        fun encodeEntries(entries: List<VaultEntry>): String {
-            val array = JSONArray()
-            for (entry in entries) {
-                array.put(
-                    JSONObject()
-                        .put("name", entry.name)
-                        .put("secret", entry.secret)
-                        .put("type", entry.type),
-                )
-            }
-            return JSONObject().put("entries", array).toString()
-        }
+        fun encodeEntries(entries: List<VaultEntry>): String =
+            VaultSchema.encode(VaultSlotContent(entries = entries))
 
-        fun decodeEntries(content: String): List<VaultEntry> {
-            val array = JSONObject(content).optJSONArray("entries") ?: return emptyList()
-            return List(array.length()) { i ->
-                val obj = array.getJSONObject(i)
-                VaultEntry(obj.optString("name"), obj.optString("secret"), obj.optString("type", VaultEntry.TYPE_PASSWORD))
-            }
-        }
+        fun decodeEntries(text: String): List<VaultEntry> = VaultSchema.decode(text).entries
 
         // Plausible ordinary content for the decoy slot, so opening it
         // looks like a normal small vault rather than an empty shell.

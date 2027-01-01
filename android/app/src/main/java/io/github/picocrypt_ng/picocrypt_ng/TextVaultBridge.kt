@@ -106,6 +106,12 @@ object TextVaultBridge {
             }
         }
 
+    suspend fun generateIdentity(name: String): String =
+        mutex.withLock { withContext(Dispatchers.Default) { Mobile.generatePortableIdentity(name) } }
+
+    suspend fun identityFingerprint(publicIdentity: String): String =
+        mutex.withLock { withContext(Dispatchers.Default) { Mobile.identityFingerprint(publicIdentity) } }
+
     suspend fun exportVault(password: String, file: ByteArray, exportPassword: String): String =
         mutex.withLock {
             withContext(Dispatchers.Default) {

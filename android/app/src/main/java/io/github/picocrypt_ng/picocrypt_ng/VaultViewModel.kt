@@ -191,18 +191,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         )))
     }
 
-    /**
-     * Saves a received per-file key as a file-key entry. Called only
-     * after the user's explicit consent on receipt; never automatic.
-     */
-    fun addReceivedFileKey(name: String, keyBase64: String) {
-        if (name.isBlank() || keyBase64.isEmpty()) return
-        persist(content.copy(entries = content.entries + VaultEntry(
-            name.trim(), keyBase64, VaultEntry.TYPE_FILE_KEY,
-            createdAtMs = System.currentTimeMillis(),
-        )))
-    }
-
     fun deleteEntry(index: Int) {
         persist(content.copy(entries = content.entries.filterIndexed { i, _ -> i != index }))
     }

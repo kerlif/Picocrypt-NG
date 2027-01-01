@@ -26,7 +26,7 @@ jobs:
           sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "ndk;$NDK"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
       - name: Go text tests
-        run: cd src && go test ./internal/textcrypt ./internal/vaultslots ./mobile && go vet ./mobile
+        run: cd src && go test ./internal/textcrypt ./internal/vaultslots ./internal/keyexchange ./mobile && go vet ./mobile
       - name: AAR
         working-directory: android
         run: bash build-gomobile.sh

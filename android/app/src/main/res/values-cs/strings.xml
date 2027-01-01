@@ -8,6 +8,7 @@
     <string name="choose_folder">Složka</string>
     <string name="selection_review_title">Zkontrolovat obsah archivu</string>
     <string name="selection_counts">Souborů: %1$d, prázdných složek: %2$d\nPřejmenováno: %3$d, přeskočeno: %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Soubory, u nichž poskytovatel neuvedl velikost (%1$d).</string>
     <string name="selection_omissions">Vynecháno z archivu\nVirtuální dokumenty: %1$d\nBez názvu: %2$d\nBez typu MIME: %3$d\nVynechán je i obsah přeskočených složek.</string>
     <string name="selection_accept_partial">Pokračovat bez vynechaných položek</string>

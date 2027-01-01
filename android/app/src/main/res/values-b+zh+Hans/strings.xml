@@ -8,6 +8,7 @@
     <string name="choose_folder">文件夹</string>
     <string name="selection_review_title">检查归档内容</string>
     <string name="selection_counts">文件 %1$d，空文件夹 %2$d\n已重命名 %3$d，已跳过 %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">提供方未报告部分文件的大小（%1$d 个）。</string>
     <string name="selection_omissions">以下项目不会归档\n虚拟文档 %1$d\n无名称的项目 %2$d\n缺少 MIME 类型的项目 %3$d\n已跳过的文件夹中的内容也不会归档。</string>
     <string name="selection_accept_partial">跳过这些项目并继续</string>

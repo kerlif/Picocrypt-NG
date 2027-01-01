@@ -114,8 +114,10 @@ class MainViewModel(
         selectedFilename: String,
         ownedCopyPath: String,
         normalFactorHint: Pcv3NormalFactorHint? = null,
+        stagingSummary: StagingSummary? = null,
     ): String? = retainPcv3Selection(
         selectedFilename, ownedCopyPath, refusedError = null, normalFactorHint = normalFactorHint,
+        stagingSummary = stagingSummary,
     )
 
     @Synchronized
@@ -124,7 +126,8 @@ class MainViewModel(
         if (current.selectionGeneration != generation || current.hasSelectedInput ||
             !staged.providerSelection.isReady()
         ) return false
-        claimPcv3Normal(staged.displayName, staged.inputFiles.single(), hint)
+        claimPcv3Normal(staged.displayName, staged.inputFiles.single(), hint,
+            staged.summary.takeIf { it.isLargeSelection })
         providerSelection = _formState.value.selectionGeneration to staged.providerSelection
         return true
     }
@@ -147,6 +150,7 @@ class MainViewModel(
         ownedCopyPath: String,
         refusedError: AppError.OperationError.PCVUnavailable?,
         normalFactorHint: Pcv3NormalFactorHint? = null,
+        stagingSummary: StagingSummary? = null,
     ): String? {
         if (ownedCopyPath.isBlank()) {
             return null
@@ -169,7 +173,7 @@ class MainViewModel(
             keyfileOrdered = false,
             compress = false,
             inputFiles = emptyList(),
-            stagingSummary = null,
+            stagingSummary = stagingSummary,
             onlyFolders = emptyList(),
             onlyFiles = emptyList(),
             selectionKind = SelectionKind.SINGLE_FILE,

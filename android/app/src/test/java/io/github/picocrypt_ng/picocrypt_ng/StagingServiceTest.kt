@@ -239,6 +239,12 @@ class StagingServiceTest {
         assertTrue(StagingService.hasSpaceFor(total, peak))
         assertFalse(StagingService.hasSpaceFor(total, peak - 1))
     }
+    @Test fun largeSelectionWarning_isStrictlyAbove500MiB() {
+        val limit = StagingService.LARGE_SELECTION_BYTES
+        assertEquals(500L * 1024 * 1024, limit)
+        assertFalse(StagingSummary(1, 0, 0, 0, 0, 0, declaredBytes = limit).isLargeSelection)
+        assertTrue(StagingSummary(1, 0, 0, 0, 0, 0, declaredBytes = limit + 1).isLargeSelection)
+    }
     @Test fun hasSpaceFor_refusesWhenTight() {
         assertEquals(false, StagingService.hasSpaceFor(total = 1000, usable = 3000))
         assertEquals(true, StagingService.hasSpaceFor(total = 1000, usable = 2L * 1000 + StagingService.SPACE_MARGIN_BYTES))

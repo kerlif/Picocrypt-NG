@@ -8,6 +8,7 @@
     <string name="choose_folder">Mapp</string>
     <string name="selection_review_title">Granska arkivets innehåll</string>
     <string name="selection_counts">Filer: %1$d, tomma mappar: %2$d\nOmdöpta: %3$d, överhoppade: %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Filer vars storlek inte angavs av leverantören (%1$d).</string>
     <string name="selection_omissions">Utelämnat ur arkivet\nVirtuella dokument: %1$d\nUtan namn: %2$d\nUtan MIME-typ: %3$d\nInnehållet i överhoppade mappar utelämnas också.</string>
     <string name="selection_accept_partial">Fortsätt utan utelämnade objekt</string>

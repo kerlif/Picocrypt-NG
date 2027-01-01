@@ -8,6 +8,7 @@
     <string name="choose_folder">Kansio</string>
     <string name="selection_review_title">Tarkastele arkiston sisältöä</string>
     <string name="selection_counts">Tiedostoja %1$d, tyhjiä kansioita %2$d\nNimetty uudelleen %3$d, ohitettu %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Tiedostot, joiden tarjoaja ei ilmoittanut kokoa (%1$d).</string>
     <string name="selection_omissions">Arkistosta pois jätetyt kohteet\nVirtuaaliasiakirjoja %1$d\nNimi puuttuu %2$d\nMIME-tyyppi puuttuu %3$d\nMyös ohitettujen kansioiden sisältö jätetään pois.</string>
     <string name="selection_accept_partial">Jatka puutteista huolimatta</string>

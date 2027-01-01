@@ -39,8 +39,10 @@ data class StagingSummary(
     val changes: List<StagingChange> = emptyList(),
     val unknownLengths: Int = 0,
     val directArchive: Boolean = false,
+    val declaredBytes: Long = 0,
 ) {
     val skipped: Int get() = virtual + missingName + missingType
+    val isLargeSelection: Boolean get() = declaredBytes > StagingService.LARGE_SELECTION_BYTES
 }
 
 class StagedSelection internal constructor(
@@ -70,6 +72,7 @@ object StagingService {
     fun multiFileOutputName(unixSeconds: Long): String = "encrypted-$unixSeconds.zip.pcv"
 
     const val SPACE_MARGIN_BYTES: Long = 16L * 1024 * 1024 // 16 MiB headroom
+    const val LARGE_SELECTION_BYTES: Long = 500L * 1024 * 1024 // warn above 500 MiB, never block
 
     // Copies overlap with the sealed ZIP. The writer rechecks actual output
     // space after releasing them, including the selected RS and D1 overhead.
@@ -596,13 +599,19 @@ object StagingService {
             missingType = changes.count { it.reason == R.string.selection_missing_type },
             changes = changes.toList(),
             unknownLengths = entries.count { !it.directory && it.declaredSize == null },
+            declaredBytes = declaredBytes,
         )
 
         fun selection(summary: StagingSummary, receiver: Pcv3ProviderSelection): StagedSelection {
             val paths = inputs.toList()
+            val actualBytes = entries.filter { !it.directory }.fold(0L) { total, entry ->
+                val size = entry.observation.copiedSize ?: entry.declaredSize ?: 0L
+                if (size < 0 || total > Long.MAX_VALUE - size) Long.MAX_VALUE else total + size
+            }
             return StagedSelection(kind, displayName, directory.path, paths,
                 folderRoot?.let(::listOf) ?: emptyList(),
-                if (kind == SelectionKind.MULTI_FILE) paths else emptyList(), outputName, summary.copy(changes = emptyList()), receiver)
+                if (kind == SelectionKind.MULTI_FILE) paths else emptyList(), outputName,
+                summary.copy(changes = emptyList(), declaredBytes = actualBytes), receiver)
         }
     }
 
@@ -791,14 +800,16 @@ object StagingService {
             val selection = requireNotNull(receiver)
             val rename = !metadata.name.isNullOrBlank() && metadata.name != name
             val summary = StagingSummary(1, 0, if (rename) 1 else 0, 0, 0, 0,
-                unknownLengths = if (metadata.size == null) 1 else 0)
+                unknownLengths = if (metadata.size == null) 1 else 0,
+                declaredBytes = metadata.size ?: 0L)
             if (rename && !confirmChanges(summary.copy(changes = listOf(
                     StagingChange(R.string.selection_rename, requireNotNull(metadata.name), name),
                 )))
             ) throw CancellationException("Selection declined")
             val path = FileCopyService.copySelectedInput(context, uri, name, metadata, selection).getOrThrow()
             val result = StagedSelection(SelectionKind.SINGLE_FILE, name, requireNotNull(File(path).parent),
-                listOf(path), emptyList(), emptyList(), "", summary, selection)
+                listOf(path), emptyList(), emptyList(), "",
+                summary.copy(declaredBytes = File(path).length()), selection)
             delivered = true
             return Result.success(result)
         } catch (cancelled: CancellationException) {

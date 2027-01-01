@@ -8,6 +8,7 @@
     <string name="choose_folder">Pasta</string>
     <string name="selection_review_title">Conferir conteúdo do arquivo</string>
     <string name="selection_counts">Arquivos: %1$d, pastas vazias: %2$d\nRenomeados: %3$d, ignorados: %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Arquivos cujo tamanho não foi informado pelo provedor (%1$d).</string>
     <string name="selection_omissions">Itens omitidos do arquivo\nDocumentos virtuais: %1$d\nSem nome: %2$d\nSem tipo MIME: %3$d\nO conteúdo das pastas ignoradas também será omitido.</string>
     <string name="selection_accept_partial">Continuar com as omissões</string>

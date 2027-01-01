@@ -8,6 +8,7 @@
     <string name="choose_folder">پوشه</string>
     <string name="selection_review_title">بررسی محتوای بایگانی</string>
     <string name="selection_counts">%1$d فایل، %2$d پوشهٔ خالی\n%3$d مورد تغییر نام یافت، %4$d مورد رد شد</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">فایل‌هایی که ارائه‌دهنده اندازهٔ آن‌ها را گزارش نکرده است (%1$d).</string>
     <string name="selection_omissions">موارد حذف‌شده از فهرست بایگانی\nسند مجازی: %1$d\nبدون نام: %2$d\nبدون نوع MIME: %3$d\nمحتوای پوشه‌های ردشده نیز در بایگانی قرار نمی‌گیرد.</string>
     <string name="selection_accept_partial">ادامه بدون این موارد</string>

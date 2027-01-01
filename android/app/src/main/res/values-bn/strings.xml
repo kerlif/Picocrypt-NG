@@ -8,6 +8,7 @@
     <string name="choose_folder">ফোল্ডার</string>
     <string name="selection_review_title">আর্কাইভের বিষয়বস্তু দেখুন</string>
     <string name="selection_counts">ফাইল %1$d, খালি ফোল্ডার %2$d\nনাম বদলেছে %3$dটির, এড়িয়ে যাওয়া হয়েছে %4$dটি</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">প্রদানকারী যে ফাইলগুলোর আকার জানায়নি (%1$dটি)।</string>
     <string name="selection_omissions">আর্কাইভ থেকে বাদ দেওয়া হয়েছে\nভার্চুয়াল ডকুমেন্ট %1$d\nনাম নেই %2$d\nMIME ধরন নেই %3$d\nএড়িয়ে যাওয়া ফোল্ডারের ভেতরের আইটেমও বাদ দেওয়া হয়েছে।</string>
     <string name="selection_accept_partial">এগুলো বাদ দিয়ে এগোন</string>

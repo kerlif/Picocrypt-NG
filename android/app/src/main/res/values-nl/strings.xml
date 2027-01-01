@@ -8,6 +8,7 @@
     <string name="choose_folder">Map</string>
     <string name="selection_review_title">Archiefinhoud controleren</string>
     <string name="selection_counts">Bestanden: %1$d, lege mappen: %2$d\nHernoemd: %3$d, overgeslagen: %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Bestanden waarvan de provider geen grootte heeft gemeld (%1$d).</string>
     <string name="selection_omissions">Niet opgenomen in het archief\nVirtuele documenten: %1$d\nZonder naam: %2$d\nZonder MIME-type: %3$d\nOok de inhoud van overgeslagen mappen wordt niet opgenomen.</string>
     <string name="selection_accept_partial">Doorgaan zonder deze items</string>

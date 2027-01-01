@@ -8,6 +8,7 @@
     <string name="choose_folder">תיקייה</string>
     <string name="selection_review_title">סקירת תוכן הארכיון</string>
     <string name="selection_counts">קבצים: %1$d, תיקיות ריקות: %2$d\nשונה שמם של %3$d פריטים, דילוג על %4$d פריטים</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">קבצים שהספק לא דיווח על גודלם (%1$d).</string>
     <string name="selection_omissions">פריטים שלא נכללו בארכיון\nמסמכים וירטואליים: %1$d\nללא שם: %2$d\nללא סוג MIME: %3$d\nגם התוכן של תיקיות שדולגו לא נכלל.</string>
     <string name="selection_accept_partial">המשך ללא פריטים אלו</string>

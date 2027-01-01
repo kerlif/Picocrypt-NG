@@ -8,6 +8,7 @@
     <string name="choose_folder">Carpeta</string>
     <string name="selection_review_title">Revisar el contenido del archivo</string>
     <string name="selection_counts">Archivos %1$d, carpetas vacías %2$d\nRenombrados %3$d, omitidos %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">El proveedor no indicó el tamaño de algunos archivos (%1$d).</string>
     <string name="selection_omissions">Se excluirán del archivo\nDocumentos virtuales %1$d\nSin nombre %2$d\nSin tipo MIME %3$d\nTambién se excluirá el contenido de las carpetas omitidas.</string>
     <string name="selection_accept_partial">Continuar con omisiones</string>

@@ -8,6 +8,7 @@
     <string name="choose_folder">Klasör</string>
     <string name="selection_review_title">Arşiv içeriğini incele</string>
     <string name="selection_counts">Dosyalar: %1$d, boş klasörler: %2$d\nYeniden adlandırılan: %3$d, atlanan: %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Sağlayıcının boyutunu bildirmediği dosyalar (%1$d).</string>
     <string name="selection_omissions">Arşive alınmayanlar\nSanal belgeler: %1$d\nAdsız: %2$d\nEksik MIME türü: %3$d\nAtlanan klasörlerin içeriği de arşive alınmaz.</string>
     <string name="selection_accept_partial">Eksik öğelerle devam et</string>

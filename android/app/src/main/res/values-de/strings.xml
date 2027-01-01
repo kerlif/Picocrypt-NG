@@ -8,6 +8,7 @@
     <string name="choose_folder">Ordner</string>
     <string name="selection_review_title">Archivinhalt prüfen</string>
     <string name="selection_counts">Dateien %1$d, leere Ordner %2$d\nUmbenannt %3$d, übersprungen %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Für einige Dateien (%1$d) hat der Anbieter keine Größe gemeldet.</string>
     <string name="selection_omissions">Nicht im Archiv enthalten\nVirtuelle Dokumente %1$d\nOhne Namen %2$d\nOhne MIME-Typ %3$d\nAuch der Inhalt übersprungener Ordner fehlt.</string>
     <string name="selection_accept_partial">Mit Auslassungen fortfahren</string>

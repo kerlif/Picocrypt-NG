@@ -8,6 +8,7 @@
     <string name="choose_folder">Cartella</string>
     <string name="selection_review_title">Controlla il contenuto dell’archivio</string>
     <string name="selection_counts">File %1$d, cartelle vuote %2$d\nRinominati %3$d, saltati %4$d</string>
+    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">File per i quali il provider non ha indicato una dimensione (%1$d).</string>
     <string name="selection_omissions">Esclusi dall’archivio\nDocumenti virtuali %1$d\nSenza nome %2$d\nSenza tipo MIME %3$d\nAnche il contenuto delle cartelle saltate è escluso.</string>
     <string name="selection_accept_partial">Continua con queste esclusioni</string>

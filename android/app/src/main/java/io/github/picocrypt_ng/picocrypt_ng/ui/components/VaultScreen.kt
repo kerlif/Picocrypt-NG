@@ -448,21 +448,25 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         readOnly = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedButton(
-                        onClick = {
-                            copySensitive(context, state.exportText)
-                            viewModel.clearExport()
-                        },
-                    ) {
-                        Text(stringResource(R.string.text_copy))
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            AppLock.expectPicker()
-                            saveExportLauncher.launch("3dn-vault-export.txt")
-                        },
-                    ) {
-                        Text(stringResource(R.string.vault_export_save_file))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                AppLock.expectPicker()
+                                saveExportLauncher.launch(state.exportFileName)
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.vault_export_save_file))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                copySensitive(context, state.exportText)
+                                viewModel.clearExport()
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.text_copy))
+                        }
                     }
                 }
             }

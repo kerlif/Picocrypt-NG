@@ -35,6 +35,7 @@ data class VaultUiState(
     val busy: Boolean = false,
     val showError: Boolean = false,
     val exportText: String = "",
+    val exportFileName: String = "vault backup.txt",
     val importPreview: List<String>? = null,
     val importSenderFingerprint: String = "",
     val lastElapsedMs: Long? = null,
@@ -275,7 +276,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         runOperation {
             val payload = VaultSchema.encode(content)
             val text = TextVaultBridge.sealExportPassword(exportPassword, payload)
-            _state.update { it.copy(exportText = text) }
+            _state.update { it.copy(exportText = text, exportFileName = "vault backup.txt") }
         }
     }
 
@@ -292,7 +293,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         runOperation {
             val payload = VaultSchema.encode(content)
             val text = TextVaultBridge.sealExportRecipient(sender, contact.publicIdentity, payload)
-            _state.update { it.copy(exportText = text) }
+            _state.update { it.copy(exportText = text, exportFileName = exportFileNameFor(contact.name)) }
         }
     }
 
@@ -387,7 +388,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearExport() {
-        _state.update { it.copy(exportText = "") }
+        _state.update { it.copy(exportText = "", exportFileName = "vault backup.txt") }
     }
 
     fun dismissError() {
@@ -434,4 +435,25 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             VaultEntry("Shopping account", "market-list-7"),
         )
     }
+}
+
+/**
+ * Suggested file name for a signed export: "<contact> backup.txt" so
+ * it is clear whose file it is. The contact name is untrusted input:
+ * path separators, control and bidi characters are replaced, length
+ * is capped, and an empty result falls back to "vault backup.txt".
+ */
+internal fun exportFileNameFor(contactName: String): String {
+    val cleaned = contactName
+        .map { c ->
+            if (c == '/' || c == '\\' || c.isISOControl() ||
+                c in '\u202A'..'\u202E' || c in '\u2066'..'\u2069'
+            ) '-' else c
+        }
+        .joinToString("")
+        .trim()
+        .trim('.')
+        .take(80)
+        .trim()
+    return if (cleaned.isEmpty()) "vault backup.txt" else "$cleaned backup.txt"
 }

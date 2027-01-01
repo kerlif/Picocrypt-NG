@@ -121,7 +121,14 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) viewModel.lock()
+            // A system picker (export save / import file) stops this
+            // activity too; locking then would clear the export text
+            // before it is written and reject the import preview on
+            // return. The picker exemption is consumed on ON_START,
+            // so real backgrounding afterwards still locks.
+            if (event == Lifecycle.Event.ON_STOP && !AppLock.pickerInFlight()) {
+                viewModel.lock()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }

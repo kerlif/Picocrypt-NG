@@ -521,4 +521,11 @@
     <string name="file_receive_armed">Key armed. Select the %1$s above and decrypt with the work button.</string>
     <string name="file_exchange_error">The operation could not finish. Nothing was changed.</string>
     <string name="file_send_pick_contact">Choose contact</string>
+    <string name="file_chosen">Chosen: %1$s (%2$d bytes)</string>
+    <string name="file_sign_now">Sign this file and save the signature</string>
+    <string name="file_pick_signature">Choose the signature file</string>
+    <string name="file_verify_now">Verify now</string>
+    <string name="file_pick_pcv">Choose the %1$s file</string>
+    <string name="file_receive_now">Check and receive now</string>
+    <string name="file_send_steps">1. Select the file above. 2. Encrypt with the work button and save the %1$s. 3. Wrap the key for the saved %1$s.</string>
 </resources>

@@ -551,4 +551,11 @@
     <string name="file_receive_armed">المفتاح تفعّل. اختر الـ %1$s في الأعلى وفك بزر العمل.</string>
     <string name="file_exchange_error">العملية ما كملتش. لم يتغير شيء.</string>
     <string name="file_send_pick_contact">اختر جهة الاتصال</string>
+    <string name="file_chosen">المختار: %1$s (%2$d بايت)</string>
+    <string name="file_sign_now">وقّع هذا الملف واحفظ التوقيع</string>
+    <string name="file_pick_signature">اختر ملف التوقيع</string>
+    <string name="file_verify_now">تحقق الآن</string>
+    <string name="file_pick_pcv">اختر ملف %1$s</string>
+    <string name="file_receive_now">افحص واستقبل الآن</string>
+    <string name="file_send_steps">1. اختر الملف في الأعلى. 2. شفّره بزر العمل واحفظ الـ %1$s. 3. غلّف المفتاح للـ %1$s المحفوظ.</string>
 </resources>

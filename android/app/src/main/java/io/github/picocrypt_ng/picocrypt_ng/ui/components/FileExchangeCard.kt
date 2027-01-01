@@ -74,6 +74,14 @@ private fun readTextUri(context: Context, uri: Uri): String {
     return bytes.toString(Charsets.UTF_8).trim()
 }
 
+private fun displaySize(context: Context, uri: Uri): Long {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+        ?.use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) return cursor.getLong(0)
+        }
+    return -1L
+}
+
 private fun displayName(context: Context, uri: Uri): String {
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
         ?.use { cursor ->
@@ -115,8 +123,19 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
     var showContacts by remember { mutableStateOf(false) }
     var pendingSaveText by remember { mutableStateOf("") }
     var pendingSaveName by remember { mutableStateOf("file") }
+    var signUri by remember { mutableStateOf<Uri?>(null) }
+    var signName by remember { mutableStateOf("") }
+    var signSize by remember { mutableStateOf(-1L) }
     var verifyDataUri by remember { mutableStateOf<Uri?>(null) }
-    var receiveWrappedText by remember { mutableStateOf("") }
+    var verifyDataName by remember { mutableStateOf("") }
+    var verifyDataSize by remember { mutableStateOf(-1L) }
+    var verifySigUri by remember { mutableStateOf<Uri?>(null) }
+    var verifySigName by remember { mutableStateOf("") }
+    var receiveWrappedUri by remember { mutableStateOf<Uri?>(null) }
+    var receiveWrappedName by remember { mutableStateOf("") }
+    var receivePcvUri by remember { mutableStateOf<Uri?>(null) }
+    var receivePcvName by remember { mutableStateOf("") }
+    var receivePcvSize by remember { mutableStateOf(-1L) }
     var pendingSendKey by remember { mutableStateOf<ByteArray?>(null) }
     var pendingSendContact by remember { mutableStateOf<VaultContact?>(null) }
     var receivedKeyBase64 by remember { mutableStateOf("") }
@@ -192,28 +211,38 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
         saveTextLauncher.launch(name)
     }
 
+    // Pickers only record the choice and return to the card; execution
+    // is a separate explicit button. Chaining a second picker from a
+    // result callback lost the first choice on device (verify always
+    // reported invalid for a correct pair).
     val signPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            busy = true
-            scope.launch {
-                try {
-                    val (hash, size) = withContext(Dispatchers.IO) { hashUri(context, uri) }
-                    val identity = vaultState.identities.firstOrNull()
-                    val device = vaultViewModel.deviceKeys()
-                    val signature = when {
-                        identity != null -> TextVaultBridge.signFileHash(identity, hash, size)
-                        device != null -> TextVaultBridge.signFileHashFromDevice(device, hash, size)
-                        else -> throw IllegalStateException("no identity")
-                    }
-                    val name = withContext(Dispatchers.IO) { displayName(context, uri) }
-                    launchSave(signature, "$name.3dns.txt")
-                } catch (e: Exception) {
-                    resultText = errorText
-                } finally {
-                    busy = false
+            signUri = uri
+            signName = displayName(context, uri)
+            signSize = displaySize(context, uri)
+        }
+    }
+
+    fun executeSign() {
+        val uri = signUri ?: return
+        busy = true
+        scope.launch {
+            try {
+                val (hash, size) = withContext(Dispatchers.IO) { hashUri(context, uri) }
+                val identity = vaultState.identities.firstOrNull()
+                val device = vaultViewModel.deviceKeys()
+                val signature = when {
+                    identity != null -> TextVaultBridge.signFileHash(identity, hash, size)
+                    device != null -> TextVaultBridge.signFileHashFromDevice(device, hash, size)
+                    else -> throw IllegalStateException("no identity")
                 }
+                launchSave(signature, "$signName.3dns.txt")
+            } catch (e: Exception) {
+                resultText = errorText
+            } finally {
+                busy = false
             }
         }
     }
@@ -221,28 +250,9 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
     val verifySignaturePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        val dataUri = verifyDataUri
-        verifyDataUri = null
-        if (uri != null && dataUri != null) {
-            busy = true
-            scope.launch {
-                try {
-                    val signature = withContext(Dispatchers.IO) { readTextUri(context, uri) }
-                    val (hash, size) = withContext(Dispatchers.IO) { hashUri(context, dataUri) }
-                    val json = JSONObject(TextVaultBridge.verifyFileHash(signature, hash, size))
-                    val fingerprint = json.getString("fingerprint")
-                    val trusted = trustedName(fingerprint)
-                    resultText = if (trusted != null) {
-                        String.format(verifyTrustedFmt, trusted)
-                    } else {
-                        String.format(verifyUnknownFmt, fingerprint)
-                    }
-                } catch (e: Exception) {
-                    resultText = verifyInvalidText
-                } finally {
-                    busy = false
-                }
-            }
+        if (uri != null) {
+            verifySigUri = uri
+            verifySigName = displayName(context, uri)
         }
     }
 
@@ -251,8 +261,34 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
     ) { uri ->
         if (uri != null) {
             verifyDataUri = uri
-            AppLock.expectPicker()
-            verifySignaturePicker.launch(arrayOf("*/*"))
+            verifyDataName = displayName(context, uri)
+            verifyDataSize = displaySize(context, uri)
+            verifySigUri = null
+            verifySigName = ""
+        }
+    }
+
+    fun executeVerify() {
+        val dataUri = verifyDataUri ?: return
+        val sigUri = verifySigUri ?: return
+        busy = true
+        scope.launch {
+            try {
+                val signature = withContext(Dispatchers.IO) { readTextUri(context, sigUri) }
+                val (hash, size) = withContext(Dispatchers.IO) { hashUri(context, dataUri) }
+                val json = JSONObject(TextVaultBridge.verifyFileHash(signature, hash, size))
+                val fingerprint = json.getString("fingerprint")
+                val trusted = trustedName(fingerprint)
+                resultText = if (trusted != null) {
+                    String.format(verifyTrustedFmt, trusted)
+                } else {
+                    String.format(verifyUnknownFmt, fingerprint)
+                }
+            } catch (e: Exception) {
+                resultText = verifyInvalidText
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -290,61 +326,10 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
     val receivePcvPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null && receiveWrappedText.isNotEmpty()) {
-            busy = true
-            scope.launch {
-                try {
-                    val (hash, size) = withContext(Dispatchers.IO) { hashUri(context, uri) }
-                    var opened: JSONObject? = null
-                    for (identity in vaultState.identities) {
-                        try {
-                            opened = JSONObject(
-                                TextVaultBridge.openFileKey(identity, receiveWrappedText),
-                            )
-                            break
-                        } catch (e: Exception) {
-                            // Try the next identity of the open slot.
-                        }
-                    }
-                    if (opened == null) {
-                        val device = vaultViewModel.deviceKeys()
-                        if (device != null) {
-                            try {
-                                opened = JSONObject(
-                                    TextVaultBridge.openFileKeyWithDevice(
-                                        device, receiveWrappedText,
-                                    ),
-                                )
-                            } catch (e: Exception) {
-                                opened = null
-                            }
-                        }
-                    }
-                    val json = opened ?: throw IllegalStateException("not addressed here")
-                    val expectedHash = android.util.Base64.decode(
-                        json.getString("sha256Base64"), android.util.Base64.NO_WRAP,
-                    )
-                    if (!expectedHash.contentEquals(hash) || json.getLong("size") != size) {
-                        resultText = receiveMismatchText
-                    } else {
-                        val fingerprint = json.getString("senderFingerprint")
-                        val trusted = trustedName(fingerprint)
-                        receivedKeyBase64 = json.getString("keyBase64")
-                        receivedSenderName = trusted ?: fingerprint
-                        resultText = if (trusted != null) {
-                            String.format(receiveTrustedFmt, trusted, ".pcv")
-                        } else {
-                            String.format(receiveUnknownFmt, fingerprint, ".pcv")
-                        }
-                        showReceiveChoice = true
-                    }
-                } catch (e: Exception) {
-                    resultText = receiveMismatchText
-                } finally {
-                    busy = false
-                    receiveWrappedText = ""
-                }
-            }
+        if (uri != null) {
+            receivePcvUri = uri
+            receivePcvName = displayName(context, uri)
+            receivePcvSize = displaySize(context, uri)
         }
     }
 
@@ -352,16 +337,69 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            scope.launch {
-                try {
-                    receiveWrappedText = withContext(Dispatchers.IO) {
-                        readTextUri(context, uri)
+            receiveWrappedUri = uri
+            receiveWrappedName = displayName(context, uri)
+            receivePcvUri = null
+            receivePcvName = ""
+            receivePcvSize = -1L
+        }
+    }
+
+    fun executeReceive() {
+        val wrappedUri = receiveWrappedUri ?: return
+        val pcvUri = receivePcvUri ?: return
+        busy = true
+        scope.launch {
+            try {
+                val wrappedText = withContext(Dispatchers.IO) { readTextUri(context, wrappedUri) }
+                val (hash, size) = withContext(Dispatchers.IO) { hashUri(context, pcvUri) }
+                var opened: JSONObject? = null
+                for (identity in vaultState.identities) {
+                    try {
+                        opened = JSONObject(
+                            TextVaultBridge.openFileKey(identity, wrappedText),
+                        )
+                        break
+                    } catch (e: Exception) {
+                        // Try the next identity of the open slot.
                     }
-                    AppLock.expectPicker()
-                    receivePcvPicker.launch(arrayOf("*/*"))
-                } catch (e: Exception) {
-                    resultText = errorText
                 }
+                if (opened == null) {
+                    val device = vaultViewModel.deviceKeys()
+                    if (device != null) {
+                        try {
+                            opened = JSONObject(
+                                TextVaultBridge.openFileKeyWithDevice(
+                                    device, wrappedText,
+                                ),
+                            )
+                        } catch (e: Exception) {
+                            opened = null
+                        }
+                    }
+                }
+                val json = opened ?: throw IllegalStateException("not addressed here")
+                val expectedHash = android.util.Base64.decode(
+                    json.getString("sha256Base64"), android.util.Base64.NO_WRAP,
+                )
+                if (!expectedHash.contentEquals(hash) || json.getLong("size") != size) {
+                    resultText = receiveMismatchText
+                } else {
+                    val fingerprint = json.getString("senderFingerprint")
+                    val trusted = trustedName(fingerprint)
+                    receivedKeyBase64 = json.getString("keyBase64")
+                    receivedSenderName = trusted ?: fingerprint
+                    resultText = if (trusted != null) {
+                        String.format(receiveTrustedFmt, trusted, ".pcv")
+                    } else {
+                        String.format(receiveUnknownFmt, fingerprint, ".pcv")
+                    }
+                    showReceiveChoice = true
+                }
+            } catch (e: Exception) {
+                resultText = receiveMismatchText
+            } finally {
+                busy = false
             }
         }
     }
@@ -434,6 +472,79 @@ fun FileExchangeCard(mainViewModel: MainViewModel) {
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy,
             ) { Text(stringResource(R.string.file_receive)) }
+            if (pendingSendKey != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.file_send_steps, ".pcv"),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (signUri != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.file_chosen, signName, signSize),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Button(
+                    onClick = { executeSign() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                ) { Text(stringResource(R.string.file_sign_now)) }
+            }
+            if (verifyDataUri != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.file_chosen, verifyDataName, verifyDataSize),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (verifySigUri == null) {
+                    Button(
+                        onClick = {
+                            AppLock.expectPicker()
+                            verifySignaturePicker.launch(arrayOf("*/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                    ) { Text(stringResource(R.string.file_pick_signature)) }
+                } else {
+                    Text(
+                        text = stringResource(R.string.file_chosen, verifySigName, -1L),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(
+                        onClick = { executeVerify() },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                    ) { Text(stringResource(R.string.file_verify_now)) }
+                }
+            }
+            if (receiveWrappedUri != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.file_chosen, receiveWrappedName, -1L),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (receivePcvUri == null) {
+                    Button(
+                        onClick = {
+                            AppLock.expectPicker()
+                            receivePcvPicker.launch(arrayOf("*/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                    ) { Text(stringResource(R.string.file_pick_pcv, ".pcv")) }
+                } else {
+                    Text(
+                        text = stringResource(R.string.file_chosen, receivePcvName, receivePcvSize),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(
+                        onClick = { executeReceive() },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                    ) { Text(stringResource(R.string.file_receive_now)) }
+                }
+            }
         }
     }
 

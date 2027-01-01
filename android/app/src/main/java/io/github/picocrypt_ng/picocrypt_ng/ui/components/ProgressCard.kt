@@ -1,5 +1,7 @@
 package io.github.picocrypt_ng.picocrypt_ng.ui.components
 
+import io.github.picocrypt_ng.picocrypt_ng.AppLock
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -418,6 +420,7 @@ fun ProgressCard(
                                 pendingSaveOperationId = op.id
                                 saveError = null
                                 try {
+                                    AppLock.expectPicker()
                                     saveFileLauncher.launch(outputFileName)
                                 } catch (error: Exception) {
                                     pendingSaveOperationId = null
@@ -835,6 +838,7 @@ private fun Pcv3ArchiveButton(
     Button(
         onClick = {
             if (onBeginArchive(presentation.operationId, presentation.generation)) {
+                AppLock.expectPicker()
                 archiveLauncher.launch(null)
             }
         },
@@ -859,7 +863,7 @@ private fun Pcv3SaveButton(
     Button(
         onClick = {
             onBeginSave(presentation.operationId, presentation.generation)
-                ?.let(saveLauncher::launch)
+                ?.let { AppLock.expectPicker(); saveLauncher.launch(it) }
         },
     ) {
         Text(stringResource(labelResId))

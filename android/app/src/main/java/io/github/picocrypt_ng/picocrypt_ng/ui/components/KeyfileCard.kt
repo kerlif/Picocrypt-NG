@@ -1,5 +1,7 @@
 package io.github.picocrypt_ng.picocrypt_ng.ui.components
 
+import io.github.picocrypt_ng.picocrypt_ng.AppLock
+
 
 import android.content.Context
 import android.net.Uri
@@ -109,6 +111,7 @@ fun AddKeyfile(
         onClick = {
             pickerSelection = formData.selectionGeneration
             try {
+                AppLock.expectPicker()
                 filePickerLauncher.launch("*/*")
             } catch (error: Exception) {
                 pickerSelection = null

@@ -19,6 +19,25 @@ import android.os.CancellationSignal
  */
 object AppLock {
 
+    // Set just before launching a system picker (file, folder, save,
+    // keyfile). The picker stops this activity, which would otherwise
+    // trip the background lock and lose the chosen file on return.
+    // Consumed on the next start, so a real backgrounding after the
+    // picker still locks.
+    @Volatile
+    private var pickerExpected = false
+
+    fun expectPicker() {
+        pickerExpected = true
+    }
+
+    /** True when this stop is the picker opening, not backgrounding. */
+    fun pickerInFlight(): Boolean = pickerExpected
+
+    fun consumePickerReturn() {
+        pickerExpected = false
+    }
+
     /** True only where the prompt exists and a biometric is enrolled. */
     fun canUse(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false

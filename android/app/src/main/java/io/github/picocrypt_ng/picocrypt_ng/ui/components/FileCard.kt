@@ -1,5 +1,7 @@
 package io.github.picocrypt_ng.picocrypt_ng.ui.components
 
+import io.github.picocrypt_ng.picocrypt_ng.AppLock
+
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -375,17 +377,17 @@ fun ChooseFile(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.choose_single_file)) },
                         enabled = enabled,
-                        onClick = { menuOpen = false; filePickerLauncher.launch("*/*") }
+                        onClick = { menuOpen = false; AppLock.expectPicker(); filePickerLauncher.launch("*/*") }
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.choose_multiple_files)) },
                         enabled = enabled,
-                        onClick = { menuOpen = false; filesPickerLauncher.launch(arrayOf("*/*")) }
+                        onClick = { menuOpen = false; AppLock.expectPicker(); filesPickerLauncher.launch(arrayOf("*/*")) }
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.choose_folder)) },
                         enabled = enabled,
-                        onClick = { menuOpen = false; folderPickerLauncher.launch(null) }
+                        onClick = { menuOpen = false; AppLock.expectPicker(); folderPickerLauncher.launch(null) }
                     )
                 }
             }

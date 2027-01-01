@@ -134,7 +134,11 @@ class MainActivity : ComponentActivity() {
                 val lockLifecycleOwner = LocalLifecycleOwner.current
                 DisposableEffect(lockLifecycleOwner, biometricEnabled) {
                     val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_START) {
+                            AppLock.consumePickerReturn()
+                        }
                         if (event == Lifecycle.Event.ON_STOP && biometricEnabled &&
+                            !AppLock.pickerInFlight() &&
                             AppLock.canUse(this@MainActivity)
                         ) {
                             appLocked = true

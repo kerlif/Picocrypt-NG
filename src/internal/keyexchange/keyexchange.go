@@ -39,6 +39,7 @@ const (
 	prefixIdentity  = "3DNI1:"
 	prefixSymmetric = "3DNK1:"
 	prefixRecipient = "3DNR1:"
+	prefixExport    = "3DNE1:"
 
 	version      = 1
 	algSymmetric = 1 // HKDF-SHA256 + XChaCha20-Poly1305
@@ -271,10 +272,10 @@ func writeField(buf *bytes.Buffer, field []byte) {
 
 // signatureTranscript is the length-delimited data the sender signs:
 // prefix, version, algorithm, recipient fingerprint, enc, content.
-func signatureTranscript(recipientFingerprint, enc, content []byte) []byte {
+func signatureTranscript(prefix string, recipientFingerprint, enc, content []byte) []byte {
 	var buf bytes.Buffer
 	writeField(&buf, []byte("3dn recipient signature v1"))
-	writeField(&buf, []byte(prefixRecipient))
+	writeField(&buf, []byte(prefix))
 	writeField(&buf, []byte{version})
 	writeField(&buf, []byte{algRecipient})
 	writeField(&buf, recipientFingerprint)
@@ -286,6 +287,10 @@ func signatureTranscript(recipientFingerprint, enc, content []byte) []byte {
 // SealRecipient encrypts plaintext to the recipient identity (3DNR1),
 // signed by the sender identity inside the ciphertext.
 func SealRecipient(sender Identity, recipient PublicIdentity, plaintext []byte) (string, error) {
+	return sealRecipient(prefixRecipient, "3dn recipient text v1", sender, recipient, plaintext)
+}
+
+func sealRecipient(prefix, info string, sender Identity, recipient PublicIdentity, plaintext []byte) (string, error) {
 	if !recipient.valid() || len(sender.SigningSeed) != ed25519.SeedSize {
 		return "", ErrOpen
 	}
@@ -305,7 +310,7 @@ func SealRecipient(sender Identity, recipient PublicIdentity, plaintext []byte) 
 		return "", ErrOpen
 	}
 	enc, hpkeSender, err := hpke.NewSender(hpkePub, hpke.HKDFSHA256(),
-		hpke.ChaCha20Poly1305(), []byte("3dn recipient text v1"))
+		hpke.ChaCha20Poly1305(), []byte(info))
 	if err != nil || len(enc) != encLen {
 		return "", ErrOpen
 	}
@@ -315,7 +320,7 @@ func SealRecipient(sender Identity, recipient PublicIdentity, plaintext []byte) 
 
 	signing := ed25519.NewKeyFromSeed(sender.SigningSeed)
 	signature := ed25519.Sign(signing,
-		signatureTranscript(recipient.FingerprintBytes(), enc, plaintext))
+		signatureTranscript(prefix, recipient.FingerprintBytes(), enc, plaintext))
 
 	inner := make([]byte, 0, innerFixedLen+len(plaintext))
 	inner = append(inner, IdentityPortable)
@@ -327,13 +332,13 @@ func SealRecipient(sender Identity, recipient PublicIdentity, plaintext []byte) 
 	inner = append(inner, signature...)
 	inner = append(inner, plaintext...)
 
-	aad := append([]byte(prefixRecipient), header...)
+	aad := append([]byte(prefix), header...)
 	sealed, err := hpkeSender.Seal(aad, inner)
 	wipe(inner)
 	if err != nil {
 		return "", ErrOpen
 	}
-	return prefixRecipient + base64.StdEncoding.EncodeToString(append(header, sealed...)), nil
+	return prefix + base64.StdEncoding.EncodeToString(append(header, sealed...)), nil
 }
 
 // OpenRecipient decrypts a 3DNR1 string with the recipient identity
@@ -341,7 +346,11 @@ func SealRecipient(sender Identity, recipient PublicIdentity, plaintext []byte) 
 // identity (name empty; trust is the caller's contact check) and the
 // content. Any failure: ErrOpen, no output.
 func OpenRecipient(recipient Identity, message string) (PublicIdentity, []byte, error) {
-	blob, err := decodePrefixed(message, prefixRecipient,
+	return openRecipient(prefixRecipient, "3dn recipient text v1", recipient, message)
+}
+
+func openRecipient(prefix, info string, recipient Identity, message string) (PublicIdentity, []byte, error) {
+	blob, err := decodePrefixed(message, prefix,
 		recipientHeaderLen+innerFixedLen+chacha20poly1305.Overhead,
 		recipientHeaderLen+innerFixedLen+maxTextSize+chacha20poly1305.Overhead)
 	if err != nil || blob[1] != algRecipient {
@@ -363,11 +372,11 @@ func OpenRecipient(recipient Identity, message string) (PublicIdentity, []byte, 
 		return PublicIdentity{}, nil, ErrOpen
 	}
 	hpkeRecipient, err := hpke.NewRecipient(enc, hpkePriv, hpke.HKDFSHA256(),
-		hpke.ChaCha20Poly1305(), []byte("3dn recipient text v1"))
+		hpke.ChaCha20Poly1305(), []byte(info))
 	if err != nil {
 		return PublicIdentity{}, nil, ErrOpen
 	}
-	aad := append([]byte(prefixRecipient), header...)
+	aad := append([]byte(prefix), header...)
 	inner, err := hpkeRecipient.Open(aad, blob[recipientHeaderLen:])
 	if err != nil || len(inner) < innerFixedLen {
 		wipe(inner)
@@ -389,7 +398,7 @@ func OpenRecipient(recipient Identity, message string) (PublicIdentity, []byte, 
 	signature := inner[67 : 67+sigLen]
 	content := inner[innerFixedLen:]
 	if !ed25519.Verify(ed25519.PublicKey(sender.SigningPublic),
-		signatureTranscript(recipientPublic.FingerprintBytes(), enc, content), signature) {
+		signatureTranscript(prefix, recipientPublic.FingerprintBytes(), enc, content), signature) {
 		return PublicIdentity{}, nil, ErrOpen
 	}
 	return sender, append([]byte(nil), content...), nil

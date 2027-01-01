@@ -21,6 +21,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +41,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.picocrypt_ng.picocrypt_ng.R
+import io.github.picocrypt_ng.picocrypt_ng.AppLock
 import io.github.picocrypt_ng.picocrypt_ng.DeviceKeySpike
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.launch
@@ -77,6 +80,39 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var contactPublic by remember { mutableStateOf("") }
     var contactFingerprint by remember { mutableStateOf("") }
     var contactSuggestedName by remember { mutableStateOf("") }
+
+    val saveExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        if (uri != null && state.exportText.isNotEmpty()) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(state.exportText.toByteArray(Charsets.UTF_8))
+                }
+                viewModel.clearExport()
+            } catch (e: Exception) {
+                // Generic vault error surfaces on next operation.
+            }
+        }
+    }
+    val importFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                    input.readBytes().toString(Charsets.UTF_8)
+                } ?: ""
+                if (text.isNotBlank()) {
+                    viewModel.previewImport(text, importPassword)
+                    importPassword = ""
+                    showImport = false
+                }
+            } catch (e: Exception) {
+                // Generic vault error surfaces on next operation.
+            }
+        }
+    }
 
     // FLAG_SECURE for this tab is owned centrally by MainActivity's
     // pager-level decision; this screen must not add or clear it.
@@ -420,6 +456,14 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     ) {
                         Text(stringResource(R.string.text_copy))
                     }
+                    OutlinedButton(
+                        onClick = {
+                            AppLock.expectPicker()
+                            saveExportLauncher.launch("3dn-vault-export.txt")
+                        },
+                    ) {
+                        Text(stringResource(R.string.vault_export_save_file))
+                    }
                 }
             }
         }
@@ -513,6 +557,24 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
             onDismissRequest = { showExport = false },
             title = { Text(stringResource(R.string.vault_export)) },
             text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.vault_export_device_notice))
+                    Text(stringResource(R.string.vault_export_words_hint))
+                    state.contacts.forEach { contact ->
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.exportToContact(contact)
+                                showExport = false
+                            },
+                            enabled = !state.busy && state.identities.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                stringResource(R.string.vault_export_to_contact) +
+                                    ": " + contact.name,
+                            )
+                        }
+                    }
                 OutlinedTextField(
                     value = exportPassword,
                     onValueChange = { exportPassword = it },
@@ -520,6 +582,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                 )
+                }
             },
             confirmButton = {
                 TextButton(
@@ -554,6 +617,15 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         onValueChange = { importText = it },
                         label = { Text(stringResource(R.string.vault_import_text)) },
                     )
+                    OutlinedButton(
+                        onClick = {
+                            AppLock.expectPicker()
+                            importFileLauncher.launch(arrayOf("text/plain", "*/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.vault_import_from_file))
+                    }
                     OutlinedTextField(
                         value = importPassword,
                         onValueChange = { importPassword = it },
@@ -571,7 +643,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         importPassword = ""
                         showImport = false
                     },
-                    enabled = importText.isNotBlank() && importPassword.isNotEmpty(),
+                    enabled = importText.isNotBlank(),
                 ) {
                     Text(stringResource(R.string.text_ok))
                 }
@@ -590,15 +662,13 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
             title = { Text(stringResource(R.string.vault_import_preview_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    preview.forEach { entry ->
+                    if (state.importSenderFingerprint.isNotEmpty()) {
                         Text(
-                            if (entry.isFileKey) {
-                                entry.name + " · " + stringResource(R.string.vault_filekey_type)
-                            } else {
-                                entry.name
-                            },
+                            stringResource(R.string.vault_import_sender) + ": " +
+                                state.importSenderFingerprint,
                         )
                     }
+                    preview.forEach { line -> Text(line) }
                 }
             },
             confirmButton = {

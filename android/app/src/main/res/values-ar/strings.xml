@@ -468,7 +468,7 @@
     <string name="vault_add">إضافة عنصر</string>
     <string name="vault_export">تصدير</string>
     <string name="vault_lock">قفل</string>
-    <string name="vault_export_label">الخزنة المصدرة (3DNT1)</string>
+    <string name="vault_export_label">الخزنة المصدرة (3DNE1)</string>
     <string name="vault_export_password">كلمة سر التصدير</string>
     <string name="vault_error_body">كلمة سر خاطئة أو ملف خزنة تالف. لم يُحذف الملف.</string>
     <string name="keyfile_from_vault">keyfile من الخزنة</string>
@@ -483,7 +483,7 @@
     <string name="vault_generated_hint">اكتب هذه العبارة في مكان آمن. هي كلمة سر خزنتك؛ لا يوجد استرجاع.</string>
     <string name="vault_password_too_short">كلمة سر الخزنة يجب أن تكون 16 حرفًا على الأقل. ولّد عبارة من 6 كلمات أو اكتب أطول.</string>
     <string name="vault_import">استيراد</string>
-    <string name="vault_import_hint">الصق تصدير خزنة مشفرًا (3DNT1 أو PCTX1) وأدخل كلمة سر التصدير. تندمج العناصر في الخانة المفتوحة حاليًا فقط.</string>
+    <string name="vault_import_hint">الصق تصدير خزنة مشفرًا (3DNE1 أو PCTX1) وأدخل كلمة سر التصدير. تندمج العناصر في الخانة المفتوحة حاليًا فقط.</string>
     <string name="vault_import_text">التصدير المشفر</string>
     <string name="vault_import_preview_title">استيراد هذه العناصر؟</string>
     <string name="vault_import_confirm">استيراد</string>
@@ -522,4 +522,10 @@
     <string name="text_sender_trusted">مرسل موثوق: %1$s</string>
     <string name="text_sender_untrusted">توقيع صالح، مرسل غير موثوق. هذه الهوية ليست في جهات اتصالك.</string>
     <string name="text_need_vault">افتح الخزنة وأضف هوية وجهة اتصال أولًا.</string>
+    <string name="vault_export_device_notice">المفاتيح المرتبطة بالجهاز مستثناة من كل تصدير؛ لا تغادر هذا الجهاز أبدًا.</string>
+    <string name="vault_export_words_hint">كلمة سر النسخ الاحتياطي: 6 كلمات عشوائية على الأقل. أو صدّر موقّعًا إلى جهة اتصال أسفله.</string>
+    <string name="vault_export_to_contact">تصدير إلى</string>
+    <string name="vault_export_save_file">حفظ التصدير في ملف</string>
+    <string name="vault_import_from_file">استيراد من ملف</string>
+    <string name="vault_import_sender">بصمة المرسل</string>
 </resources>

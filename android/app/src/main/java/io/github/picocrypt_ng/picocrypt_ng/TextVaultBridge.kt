@@ -164,4 +164,52 @@ object TextVaultBridge {
                 }
             }
         }
+
+    suspend fun sealExportPassword(password: String, payload: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                val bytes = password.toByteArray(Charsets.UTF_8)
+                try {
+                    Mobile.sealExportWithPassword(bytes, payload)
+                } finally {
+                    bytes.fill(0)
+                }
+            }
+        }
+
+    suspend fun openExportPassword(password: String, message: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                val bytes = password.toByteArray(Charsets.UTF_8)
+                try {
+                    Mobile.openExportWithPassword(bytes, message)
+                } finally {
+                    bytes.fill(0)
+                }
+            }
+        }
+
+    suspend fun sealExportRecipient(
+        sender: VaultIdentity,
+        recipientPublic: String,
+        payload: String,
+    ): String = mutex.withLock {
+        withContext(Dispatchers.Default) {
+            Mobile.sealExportToRecipient(
+                sender.agreementPrivate, sender.signingSeed, recipientPublic, payload,
+            )
+        }
+    }
+
+    suspend fun openExportRecipient(identity: VaultIdentity, message: String): String =
+        mutex.withLock {
+            withContext(Dispatchers.Default) {
+                Mobile.openExportFromRecipient(
+                    identity.agreementPrivate, identity.signingSeed, message,
+                )
+            }
+        }
+
+    suspend fun exportMode(message: String): Long =
+        mutex.withLock { withContext(Dispatchers.Default) { Mobile.exportModeOf(message) } }
 }

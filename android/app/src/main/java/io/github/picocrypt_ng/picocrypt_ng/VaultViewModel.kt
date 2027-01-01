@@ -35,7 +35,8 @@ data class VaultUiState(
     val busy: Boolean = false,
     val showError: Boolean = false,
     val exportText: String = "",
-    val importPreview: List<VaultEntry>? = null,
+    val importPreview: List<String>? = null,
+    val importSenderFingerprint: String = "",
     val lastElapsedMs: Long? = null,
 )
 
@@ -54,7 +55,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     // Decrypted import waiting for confirmation; never persisted or
     // shown beyond names/types until the user confirms the merge.
-    private var pendingImport: List<VaultEntry>? = null
+    private var pendingImport: VaultSlotContent? = null
     private var content: VaultSlotContent = VaultSlotContent()
 
     var lastActivityMs: Long = System.currentTimeMillis()
@@ -260,47 +261,129 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Password backup export (3DNE1 mode 2). The backup password must
+     * be at least 6 words; device-bound keys are never in the payload
+     * (the UI shows that notice before export).
+     */
     fun export(exportPassword: String) {
-        if (_state.value.busy || !_state.value.unlocked || exportPassword.isEmpty()) return
+        if (_state.value.busy || !_state.value.unlocked) return
+        if (exportPassword.trim().split(Regex("[-\\s]+")).count { it.isNotEmpty() } < 6) {
+            _state.update { it.copy(showError = true) }
+            return
+        }
         runOperation {
-            val file = store.read() ?: throw IllegalStateException("no vault")
-            val text = TextVaultBridge.exportVault(password, file, exportPassword)
+            val payload = VaultSchema.encode(content)
+            val text = TextVaultBridge.sealExportPassword(exportPassword, payload)
             _state.update { it.copy(exportText = text) }
         }
     }
 
     /**
-     * Decrypts an encrypted vault export (3DNT1 or legacy PCTX1) under
-     * its export password and stages a preview. Nothing is saved until
-     * [confirmImport]; the other slot is never touched.
+     * Signed export to a contact (3DNE1 mode 1), signed by the first
+     * identity of the open slot. Device-bound keys are excluded.
+     */
+    fun exportToContact(contact: VaultContact) {
+        val sender = content.identities.firstOrNull()
+        if (_state.value.busy || !_state.value.unlocked || sender == null) {
+            _state.update { it.copy(showError = true) }
+            return
+        }
+        runOperation {
+            val payload = VaultSchema.encode(content)
+            val text = TextVaultBridge.sealExportRecipient(sender, contact.publicIdentity, payload)
+            _state.update { it.copy(exportText = text) }
+        }
+    }
+
+    /**
+     * Opens an encrypted export and stages a preview of names, types
+     * and fingerprints only. Accepts 3DNE1 (recipient mode tried
+     * against the open slot identities, password mode under the
+     * export password) and legacy 3DNT1/PCTX1 vault exports. Nothing
+     * is saved until [confirmImport]; the other slot is never touched
+     * and existing items are never replaced.
      */
     fun previewImport(exportText: String, exportPassword: String) {
-        if (_state.value.busy || !_state.value.unlocked ||
-            exportText.isBlank() || exportPassword.isEmpty()
-        ) return
+        if (_state.value.busy || !_state.value.unlocked || exportText.isBlank()) return
         runOperation {
-            val content = TextVaultBridge.openText(exportPassword, exportText.trim())
-            val entries = VaultSchema.decode(content).entries.filter { entry ->
+            val text = exportText.trim()
+            var senderFingerprint = ""
+            val payload = when {
+                text.startsWith("3DNE1:") -> when (TextVaultBridge.exportMode(text)) {
+                    1L -> {
+                        var opened: String? = null
+                        for (identity in content.identities) {
+                            try {
+                                val json = JSONObject(
+                                    TextVaultBridge.openExportRecipient(identity, text),
+                                )
+                                senderFingerprint = json.getString("senderFingerprint")
+                                opened = json.getString("payload")
+                                break
+                            } catch (e: Exception) {
+                                // Try the next identity of the open slot.
+                            }
+                        }
+                        opened ?: throw IllegalStateException("no identity opens export")
+                    }
+                    else -> TextVaultBridge.openExportPassword(exportPassword, text)
+                }
+                else -> TextVaultBridge.openText(exportPassword, text)
+            }
+            val decoded = VaultSchema.decode(payload)
+            val entries = decoded.entries.filter { entry ->
                 entry.name.isNotBlank() && entry.secret.isNotEmpty() &&
                     (entry.type == VaultEntry.TYPE_PASSWORD || entry.type == VaultEntry.TYPE_FILE_KEY)
             }
-            if (entries.isEmpty()) throw IllegalStateException("empty import")
-            pendingImport = entries
-            _state.update { it.copy(importPreview = entries) }
+            val identities = decoded.identities.map { identity ->
+                val json = JSONObject(TextVaultBridge.publicIdentityFor(identity))
+                identity.copy(
+                    publicIdentity = json.getString("publicIdentity"),
+                    fingerprint = json.getString("fingerprint"),
+                )
+            }
+            val contacts = decoded.contacts.map { contact ->
+                contact.copy(
+                    fingerprint = TextVaultBridge.identityFingerprint(contact.publicIdentity),
+                )
+            }
+            if (entries.isEmpty() && identities.isEmpty() && contacts.isEmpty()) {
+                throw IllegalStateException("empty import")
+            }
+            pendingImport = VaultSlotContent(entries, identities, contacts)
+            val lines = entries.map { it.name + " \u00b7 " + it.type } +
+                identities.map { it.name + " \u00b7 " + it.fingerprint } +
+                contacts.map { it.name + " \u00b7 " + it.fingerprint }
+            _state.update {
+                it.copy(importPreview = lines, importSenderFingerprint = senderFingerprint)
+            }
         }
     }
 
     fun confirmImport() {
         val pending = pendingImport ?: return
         pendingImport = null
-        _state.update { it.copy(importPreview = null) }
-        val merged = content.entries + pending.filterNot { it in content.entries }
-        persist(content.copy(entries = merged))
+        _state.update { it.copy(importPreview = null, importSenderFingerprint = "") }
+        // Merge into the open slot only; exact duplicates and name
+        // conflicts are skipped, never replaced without consent.
+        val entryNames = content.entries.map { it.name }.toSet()
+        val identityPrints = content.identities.map { it.fingerprint }.toSet()
+        val contactPrints = content.contacts.map { it.fingerprint }.toSet()
+        persist(
+            content.copy(
+                entries = content.entries + pending.entries.filter { it.name !in entryNames },
+                identities = content.identities +
+                    pending.identities.filter { it.fingerprint !in identityPrints },
+                contacts = content.contacts +
+                    pending.contacts.filter { it.fingerprint !in contactPrints },
+            ),
+        )
     }
 
     fun cancelImport() {
         pendingImport = null
-        _state.update { it.copy(importPreview = null) }
+        _state.update { it.copy(importPreview = null, importSenderFingerprint = "") }
     }
 
     fun clearExport() {

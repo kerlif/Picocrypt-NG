@@ -168,3 +168,67 @@ func OpenSymmetricText(keyBase64, message string) (string, error) {
 	defer wipeBytes(content)
 	return string(content), nil
 }
+
+// SealExportToRecipient exports the vault payload to a contact 3DNI1,
+// signed by the sender identity inside the ciphertext (3DNE1 mode 1).
+func SealExportToRecipient(agreementPrivate, signingSeed, recipientPublic, payload string) (string, error) {
+	id, err := decodeIdentity(agreementPrivate, signingSeed)
+	if err != nil {
+		return "", err
+	}
+	defer wipeBytes(id.AgreementPrivate)
+	defer wipeBytes(id.SigningSeed)
+	recipient, err := keyexchange.DecodePublic(recipientPublic)
+	if err != nil {
+		return "", err
+	}
+	return keyexchange.SealExportRecipient(id, recipient, []byte(payload))
+}
+
+// OpenExportFromRecipient opens a recipient-mode 3DNE1 with one stored
+// identity; JSON: payload and senderFingerprint for the preview.
+func OpenExportFromRecipient(agreementPrivate, signingSeed, message string) (string, error) {
+	id, err := decodeIdentity(agreementPrivate, signingSeed)
+	if err != nil {
+		return "", err
+	}
+	defer wipeBytes(id.AgreementPrivate)
+	defer wipeBytes(id.SigningSeed)
+	sender, payload, err := keyexchange.OpenExportRecipient(id, message)
+	if err != nil {
+		return "", err
+	}
+	defer wipeBytes(payload)
+	out, err := json.Marshal(map[string]string{
+		"payload":           string(payload),
+		"senderFingerprint": sender.Fingerprint(),
+	})
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
+}
+
+// SealExportWithPassword exports the vault payload under a backup
+// password (3DNE1 mode 2). The password slice is wiped.
+func SealExportWithPassword(password []byte, payload string) (string, error) {
+	defer wipeBytes(password)
+	return keyexchange.SealExportPassword(password, []byte(payload))
+}
+
+// OpenExportWithPassword opens a password-mode 3DNE1. The password
+// slice is wiped.
+func OpenExportWithPassword(password []byte, message string) (string, error) {
+	defer wipeBytes(password)
+	payload, err := keyexchange.OpenExportPassword(password, message)
+	if err != nil {
+		return "", err
+	}
+	defer wipeBytes(payload)
+	return string(payload), nil
+}
+
+// ExportModeOf reports 1 (recipient) or 2 (password) for a 3DNE1.
+func ExportModeOf(message string) (int, error) {
+	return keyexchange.ExportMode(message)
+}

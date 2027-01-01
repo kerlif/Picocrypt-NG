@@ -454,7 +454,7 @@
     <string name="vault_add">Add entry</string>
     <string name="vault_export">Export</string>
     <string name="vault_lock">Lock</string>
-    <string name="vault_export_label">Exported vault (3DNT1)</string>
+    <string name="vault_export_label">Exported vault (3DNE1)</string>
     <string name="vault_export_password">Export password</string>
     <string name="vault_error_body">Wrong password or damaged vault file. The file was not deleted.</string>
     <string name="keyfile_from_vault">Keyfile from vault</string>
@@ -469,7 +469,7 @@
     <string name="vault_generated_hint">Write this passphrase down somewhere safe. It is your vault password; there is no recovery.</string>
     <string name="vault_password_too_short">Vault password must be at least 16 characters. Generate a 6-word passphrase or type a longer one.</string>
     <string name="vault_import">Import</string>
-    <string name="vault_import_hint">Paste an encrypted vault export (3DNT1 or PCTX1) and enter its export password. Entries merge into the currently open slot only.</string>
+    <string name="vault_import_hint">Paste an encrypted vault export (3DNE1 or PCTX1) and enter its export password. Entries merge into the currently open slot only.</string>
     <string name="vault_import_text">Encrypted export</string>
     <string name="vault_import_preview_title">Import these entries?</string>
     <string name="vault_import_confirm">Import</string>
@@ -508,4 +508,10 @@
     <string name="text_sender_trusted">Trusted sender: %1$s</string>
     <string name="text_sender_untrusted">Valid signature, untrusted sender. This identity is not in your contacts.</string>
     <string name="text_need_vault">Unlock the vault and add an identity and a contact first.</string>
+    <string name="vault_export_device_notice">Device-bound keys are excluded from every export; they never leave this device.</string>
+    <string name="vault_export_words_hint">Backup password: at least 6 random words. Or export signed to a contact below.</string>
+    <string name="vault_export_to_contact">Export to</string>
+    <string name="vault_export_save_file">Save export to file</string>
+    <string name="vault_import_from_file">Import from file</string>
+    <string name="vault_import_sender">Sender fingerprint</string>
 </resources>

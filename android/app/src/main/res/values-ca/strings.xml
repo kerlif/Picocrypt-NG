@@ -8,7 +8,6 @@
     <string name="choose_folder">Carpeta</string>
     <string name="selection_review_title">Reviseu el contingut de l’arxiu</string>
     <string name="selection_counts">Fitxers %1$d, carpetes buides %2$d\nReanomenats %3$d, omesos %4$d</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">El proveïdor no ha indicat la mida d’alguns fitxers (%1$d).</string>
     <string name="selection_omissions">S’exclouran de l’arxiu\nDocuments virtuals %1$d\nSense nom %2$d\nSense tipus MIME %3$d\nTambé s’exclourà el contingut de les carpetes omeses.</string>
     <string name="selection_accept_partial">Continua amb omissions</string>

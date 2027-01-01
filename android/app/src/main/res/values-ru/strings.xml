@@ -8,7 +8,6 @@
     <string name="choose_folder">Папка</string>
     <string name="selection_review_title">Проверьте состав архива</string>
     <string name="selection_counts">Файлов %1$d, пустых папок %2$d\nПереименовано %3$d, пропущено %4$d</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Провайдер не сообщил размер некоторых файлов (%1$d).</string>
     <string name="selection_omissions">В архив не попадут\nВиртуальные документы (%1$d)\nОбъекты без имени (%2$d)\nОбъекты без MIME-типа (%3$d)\nСодержимое пропущенных папок также не войдёт в архив.</string>
     <string name="selection_accept_partial">Продолжить с пропусками</string>

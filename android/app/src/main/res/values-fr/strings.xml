@@ -8,7 +8,6 @@
     <string name="choose_folder">Dossier</string>
     <string name="selection_review_title">Vérifier le contenu de l’archive</string>
     <string name="selection_counts">Fichiers %1$d, dossiers vides %2$d\nRenommés %3$d, ignorés %4$d</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Le fournisseur n’a pas indiqué la taille de certains fichiers (%1$d).</string>
     <string name="selection_omissions">Éléments exclus de l’archive\nDocuments virtuels %1$d\nSans nom %2$d\nSans type MIME %3$d\nLe contenu des dossiers ignorés sera également exclu.</string>
     <string name="selection_accept_partial">Continuer sans ces éléments</string>

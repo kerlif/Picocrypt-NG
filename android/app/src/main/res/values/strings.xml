@@ -10,7 +10,6 @@
     <string name="choose_folder">Folder</string>
     <string name="selection_review_title">Review archive contents</string>
     <string name="selection_counts">Files %1$d, empty folders %2$d\nRenamed %3$d, skipped %4$d</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Files whose provider did not report a size (%1$d).</string>
     <string name="selection_omissions">Excluded from the archive\nVirtual documents %1$d\nNo name %2$d\nNo MIME type %3$d\nContents of skipped folders are also excluded.</string>
     <string name="selection_accept_partial">Continue with omissions</string>

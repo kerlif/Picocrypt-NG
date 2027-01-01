@@ -39,10 +39,8 @@ data class StagingSummary(
     val changes: List<StagingChange> = emptyList(),
     val unknownLengths: Int = 0,
     val directArchive: Boolean = false,
-    val declaredBytes: Long = 0,
 ) {
     val skipped: Int get() = virtual + missingName + missingType
-    val isLargeSelection: Boolean get() = declaredBytes > StagingService.LARGE_SELECTION_BYTES
 }
 
 class StagedSelection internal constructor(
@@ -72,7 +70,6 @@ object StagingService {
     fun multiFileOutputName(unixSeconds: Long): String = "encrypted-$unixSeconds.zip.pcv"
 
     const val SPACE_MARGIN_BYTES: Long = 16L * 1024 * 1024 // 16 MiB headroom
-    const val LARGE_SELECTION_BYTES: Long = 500L * 1024 * 1024 // warn above 500 MiB, never block
 
     // Copies overlap with the sealed ZIP. The writer rechecks actual output
     // space after releasing them, including the selected RS and D1 overhead.
@@ -81,18 +78,6 @@ object StagingService {
         else 2L * total + SPACE_MARGIN_BYTES
     fun hasSpaceFor(total: Long, usable: Long): Boolean = total >= 0 && usable >= 0 &&
         total <= (Long.MAX_VALUE - SPACE_MARGIN_BYTES) / 2 && usable >= requiredBytes(total)
-
-    // A provider may still be settling a freshly saved document (media scan
-    // updating size or timestamps) while it is copied. That transient
-    // metadata disagreement is worth exactly one retry with fresh metadata;
-    // a second failure is reported as before.
-    internal fun isTransientProviderMetadataFailure(failure: Throwable): Boolean =
-        failure is AppError.FileError.CopyFailed && failure.technicalMessage in setOf(
-            "Source metadata changed",
-            "Conflicting provider sizes",
-            "Source ended before declared size",
-            "Source exceeds declared size",
-        )
 
     private val stagingMutex = kotlinx.coroutines.sync.Mutex()
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -611,19 +596,13 @@ object StagingService {
             missingType = changes.count { it.reason == R.string.selection_missing_type },
             changes = changes.toList(),
             unknownLengths = entries.count { !it.directory && it.declaredSize == null },
-            declaredBytes = declaredBytes,
         )
 
         fun selection(summary: StagingSummary, receiver: Pcv3ProviderSelection): StagedSelection {
             val paths = inputs.toList()
-            val actualBytes = entries.filter { !it.directory }.fold(0L) { total, entry ->
-                val size = entry.observation.copiedSize ?: entry.declaredSize ?: 0L
-                if (size < 0 || total > Long.MAX_VALUE - size) Long.MAX_VALUE else total + size
-            }
             return StagedSelection(kind, displayName, directory.path, paths,
                 folderRoot?.let(::listOf) ?: emptyList(),
-                if (kind == SelectionKind.MULTI_FILE) paths else emptyList(), outputName,
-                summary.copy(changes = emptyList(), declaredBytes = actualBytes), receiver)
+                if (kind == SelectionKind.MULTI_FILE) paths else emptyList(), outputName, summary.copy(changes = emptyList()), receiver)
         }
     }
 
@@ -789,8 +768,6 @@ object StagingService {
     ): Result<StagedSelection> {
         var receiver: Pcv3ProviderSelection? = null
         var delivered = false
-        var attempt = 0
-        while (true) {
         try {
             val (metadata, name) = withContext(Dispatchers.IO) {
                 val source = AndroidStagingSource(context)
@@ -814,16 +791,14 @@ object StagingService {
             val selection = requireNotNull(receiver)
             val rename = !metadata.name.isNullOrBlank() && metadata.name != name
             val summary = StagingSummary(1, 0, if (rename) 1 else 0, 0, 0, 0,
-                unknownLengths = if (metadata.size == null) 1 else 0,
-                declaredBytes = metadata.size ?: 0L)
+                unknownLengths = if (metadata.size == null) 1 else 0)
             if (rename && !confirmChanges(summary.copy(changes = listOf(
                     StagingChange(R.string.selection_rename, requireNotNull(metadata.name), name),
                 )))
             ) throw CancellationException("Selection declined")
             val path = FileCopyService.copySelectedInput(context, uri, name, metadata, selection).getOrThrow()
             val result = StagedSelection(SelectionKind.SINGLE_FILE, name, requireNotNull(File(path).parent),
-                listOf(path), emptyList(), emptyList(), "",
-                summary.copy(declaredBytes = File(path).length()), selection)
+                listOf(path), emptyList(), emptyList(), "", summary, selection)
             delivered = true
             return Result.success(result)
         } catch (cancelled: CancellationException) {
@@ -832,17 +807,10 @@ object StagingService {
             return Result.failure(Pcv3BridgeFailure("PCV3_BRIDGE_FAILURE"))
         } catch (failure: Exception) {
             currentCoroutineContext().ensureActive()
-            if (attempt == 0 && isTransientProviderMetadataFailure(failure)) {
-                attempt++
-                receiver?.close()
-                receiver = null
-                continue
-            }
             return Result.failure(if (failure is AppError || failure is Pcv3BridgeFailure) failure
                 else localizedCopyError(context, R.string.error_copy_files_failed, failure))
         } finally {
             if (!delivered) receiver?.close()
-        }
         }
     }
 

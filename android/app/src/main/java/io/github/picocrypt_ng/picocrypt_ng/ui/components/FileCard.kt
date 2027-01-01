@@ -85,9 +85,6 @@ private fun SelectionCounts(summary: StagingSummary) {
     Text(stringResource(R.string.selection_counts, summary.files, summary.emptyFolders, summary.renamed, summary.skipped))
     if (summary.unknownLengths > 0) Text(stringResource(R.string.selection_unknown_lengths, summary.unknownLengths))
     if (summary.directArchive) Text(stringResource(R.string.selection_direct_archive))
-    if (summary.isLargeSelection) {
-        Text(stringResource(R.string.selection_large_warning, StagingService.LARGE_SELECTION_BYTES / (1024 * 1024)))
-    }
 }
 
 @Composable
@@ -470,7 +467,7 @@ private suspend fun applyLegacySelection(
             current.copy(
                 selectedFilename = selectedFilename,
                 copiedFilePath = copiedPath,
-                stagingSummary = summary.takeIf { it.unknownLengths > 0 || it.renamed > 0 || it.isLargeSelection },
+                stagingSummary = summary.takeIf { it.unknownLengths > 0 || it.renamed > 0 },
                 comments = "",
                 decryptionInfo = null,
             ),
@@ -485,7 +482,6 @@ private suspend fun applyLegacySelection(
             current.copy(
                 selectedFilename = selectedFilename,
                 copiedFilePath = copiedPath,
-                stagingSummary = summary.takeIf { it.isLargeSelection },
                 comments = if (info.readable) info.comments else "",
                 decryptionInfo = info,
             ),

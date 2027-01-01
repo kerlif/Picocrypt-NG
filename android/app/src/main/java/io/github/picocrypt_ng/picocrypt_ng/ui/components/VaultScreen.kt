@@ -21,8 +21,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +39,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.picocrypt_ng.picocrypt_ng.R
-import io.github.picocrypt_ng.picocrypt_ng.AppLock
 import io.github.picocrypt_ng.picocrypt_ng.DeviceIdentity
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.launch
@@ -81,39 +78,6 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var contactFingerprint by remember { mutableStateOf("") }
     var contactSuggestedName by remember { mutableStateOf("") }
 
-    val saveExportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain"),
-    ) { uri ->
-        if (uri != null && state.exportText.isNotEmpty()) {
-            try {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(state.exportText.toByteArray(Charsets.UTF_8))
-                }
-                viewModel.clearExport()
-            } catch (e: Exception) {
-                // Generic vault error surfaces on next operation.
-            }
-        }
-    }
-    val importFileLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            try {
-                val text = context.contentResolver.openInputStream(uri)?.use { input ->
-                    input.readBytes().toString(Charsets.UTF_8)
-                } ?: ""
-                if (text.isNotBlank()) {
-                    viewModel.previewImport(text, importPassword)
-                    importPassword = ""
-                    showImport = false
-                }
-            } catch (e: Exception) {
-                // Generic vault error surfaces on next operation.
-            }
-        }
-    }
-
     // FLAG_SECURE for this tab is owned centrally by MainActivity's
     // pager-level decision; this screen must not add or clear it.
     LaunchedEffect(Unit) { viewModel.refreshExists() }
@@ -121,12 +85,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            // A system picker (export save / import file) stops this
-            // activity too; locking then would clear the export text
-            // before it is written and reject the import preview on
-            // return. The picker exemption is consumed on ON_START,
-            // so real backgrounding afterwards still locks.
-            if (event == Lifecycle.Event.ON_STOP && !AppLock.pickerInFlight()) {
+            if (event == Lifecycle.Event.ON_STOP) {
                 viewModel.lock()
             }
         }
@@ -474,15 +433,6 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(
                             onClick = {
-                                AppLock.expectPicker()
-                                saveExportLauncher.launch(state.exportFileName)
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(stringResource(R.string.vault_export_save_file))
-                        }
-                        OutlinedButton(
-                            onClick = {
                                 copySensitive(context, state.exportText)
                                 viewModel.clearExport()
                             },
@@ -644,15 +594,6 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         onValueChange = { importText = it },
                         label = { Text(stringResource(R.string.vault_import_text)) },
                     )
-                    OutlinedButton(
-                        onClick = {
-                            AppLock.expectPicker()
-                            importFileLauncher.launch(arrayOf("text/plain", "*/*"))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.vault_import_from_file))
-                    }
                     OutlinedTextField(
                         value = importPassword,
                         onValueChange = { importPassword = it },

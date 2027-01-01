@@ -8,7 +8,6 @@
     <string name="choose_folder">फ़ोल्डर</string>
     <string name="selection_review_title">संग्रह की सामग्री जाँचें</string>
     <string name="selection_counts">फ़ाइलें %1$d, खाली फ़ोल्डर %2$d\nबदले गए नाम %3$d, छोड़े गए आइटम %4$d</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">प्रदाता ने कुछ फ़ाइलों (%1$d) का आकार नहीं बताया।</string>
     <string name="selection_omissions">संग्रह में शामिल नहीं होंगे\nवर्चुअल दस्तावेज़ %1$d\nबिना नाम वाले आइटम %2$d\nबिना MIME प्रकार वाले आइटम %3$d\nछोड़े गए फ़ोल्डरों की सामग्री भी शामिल नहीं होगी।</string>
     <string name="selection_accept_partial">इन्हें छोड़कर जारी रखें</string>

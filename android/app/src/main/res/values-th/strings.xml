@@ -8,7 +8,6 @@
     <string name="choose_folder">โฟลเดอร์</string>
     <string name="selection_review_title">ตรวจดูเนื้อหาของไฟล์เก็บถาวร</string>
     <string name="selection_counts">ไฟล์ %1$d โฟลเดอร์ว่าง %2$d\nเปลี่ยนชื่อ %3$d ข้าม %4$d</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">ไฟล์ที่ผู้ให้บริการไม่ได้แจ้งขนาด (%1$d)</string>
     <string name="selection_omissions">รายการที่ไม่รวมในไฟล์เก็บถาวร\nเอกสารเสมือน %1$d\nไม่มีชื่อ %2$d\nไม่มีชนิด MIME %3$d\nเนื้อหาของโฟลเดอร์ที่ข้ามจะไม่ถูกรวมด้วย</string>
     <string name="selection_accept_partial">ดำเนินการต่อโดยข้ามรายการเหล่านี้</string>

@@ -8,7 +8,6 @@
     <string name="choose_folder">مجلد</string>
     <string name="selection_review_title">مراجعة محتويات الأرشيف</string>
     <string name="selection_counts">الملفات %1$d، المجلدات الفارغة %2$d\nتغيّرت أسماء %3$d، وتم تخطي %4$d</string>
-    <string name="selection_large_warning">تحذير: حجم الاختيار يتجاوز %1$d MiB. قد تستغرق العملية وقتًا وتحتاج مساحة حرة إضافية، ويمكنك المتابعة.</string>
     <string name="selection_unknown_lengths">لم يحدّد المزوّد حجم بعض الملفات (%1$d).</string>
     <string name="selection_omissions">لن تُضاف هذه العناصر إلى الأرشيف\nمستندات افتراضية %1$d\nعناصر بلا اسم %2$d\nعناصر بلا نوع MIME ‏%3$d\nستُستبعد أيضًا محتويات المجلدات التي تم تخطيها.</string>
     <string name="selection_accept_partial">المتابعة دون هذه العناصر</string>

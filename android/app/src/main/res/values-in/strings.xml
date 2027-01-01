@@ -8,7 +8,6 @@
     <string name="choose_folder">Folder</string>
     <string name="selection_review_title">Tinjau isi arsip</string>
     <string name="selection_counts">%1$d berkas, %2$d folder kosong\n%3$d diganti namanya, %4$d dilewati</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Berkas yang ukurannya tidak dilaporkan oleh penyedia (%1$d).</string>
     <string name="selection_omissions">Dikecualikan dari arsip\nDokumen virtual: %1$d\nTanpa nama: %2$d\nTanpa jenis MIME: %3$d\nIsi folder yang dilewati juga dikecualikan.</string>
     <string name="selection_accept_partial">Lanjutkan dengan pengecualian</string>

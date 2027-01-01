@@ -8,7 +8,6 @@
     <string name="choose_folder">폴더</string>
     <string name="selection_review_title">압축 파일 내용 확인</string>
     <string name="selection_counts">파일 %1$d개, 빈 폴더 %2$d개\n이름 변경 %3$d개, 건너뜀 %4$d개</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">공급자가 크기를 알려 주지 않은 파일이 %1$d개 있습니다.</string>
     <string name="selection_omissions">다음 항목은 제외됩니다\n가상 문서 %1$d개\n이름이 없는 항목 %2$d개\nMIME 유형이 없는 항목 %3$d개\n건너뛴 폴더의 내용도 제외됩니다.</string>
     <string name="selection_accept_partial">해당 항목 없이 계속</string>

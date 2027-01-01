@@ -8,7 +8,6 @@
     <string name="choose_folder">資料夾</string>
     <string name="selection_review_title">檢查封存檔內容</string>
     <string name="selection_counts">檔案 %1$d 個，空資料夾 %2$d 個\n已重新命名 %3$d 個，已略過 %4$d 個</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">提供者未回報大小的檔案（%1$d 個）。</string>
     <string name="selection_omissions">封存檔排除的項目\n虛擬文件 %1$d 個\n沒有名稱 %2$d 個\n沒有 MIME 類型 %3$d 個\n已略過的資料夾內容也會排除。</string>
     <string name="selection_accept_partial">略過這些項目並繼續</string>

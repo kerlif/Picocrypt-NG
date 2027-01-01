@@ -8,7 +8,6 @@
     <string name="choose_folder">Папка</string>
     <string name="selection_review_title">Переглянути вміст архіву</string>
     <string name="selection_counts">Файлів: %1$d, порожніх папок: %2$d\nПерейменовано: %3$d, пропущено: %4$d</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Файли, розмір яких не вказав постачальник (%1$d).</string>
     <string name="selection_omissions">Виключено з архіву\nВіртуальних документів: %1$d\nБез імені: %2$d\nБез типу MIME: %3$d\nВміст пропущених папок також виключено.</string>
     <string name="selection_accept_partial">Продовжити з пропусками</string>

@@ -8,7 +8,6 @@
     <string name="choose_folder">Thư mục</string>
     <string name="selection_review_title">Xem lại nội dung tệp lưu trữ</string>
     <string name="selection_counts">Tệp: %1$d, thư mục trống: %2$d\nĐã đổi tên: %3$d, bỏ qua: %4$d</string>
-    <string name="selection_large_warning">Warning: this selection is larger than %1$d MiB. The operation may take a while and need extra free space. You can continue.</string>
     <string name="selection_unknown_lengths">Tệp mà nhà cung cấp không báo kích thước (%1$d).</string>
     <string name="selection_omissions">Không có trong tệp lưu trữ\nTài liệu ảo: %1$d\nKhông có tên: %2$d\nKhông có loại MIME: %3$d\nNội dung của các thư mục bị bỏ qua cũng không được đưa vào.</string>
     <string name="selection_accept_partial">Tiếp tục và bỏ qua các mục này</string>

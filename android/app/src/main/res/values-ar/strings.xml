@@ -530,4 +530,25 @@
     <string name="vault_export_save_file">حفظ التصدير في ملف</string>
     <string name="vault_import_from_file">استيراد من ملف</string>
     <string name="vault_import_sender">بصمة المرسل</string>
+    <string name="file_exchange_section">توقيع وإرسال الملفات</string>
+    <string name="file_exchange_hint">وقّع ملفًا (3DNS1)، تحقق من توقيع، أو أرسل ملفًا لجهة اتصال بمفتاح جديد لهذا الملف فقط. افتح الخزنة أولًا.</string>
+    <string name="file_sign">توقيع ملف</string>
+    <string name="file_verify">التحقق من توقيع</string>
+    <string name="file_send_prepare">إرسال ملف لجهة اتصال</string>
+    <string name="file_send_wrap">تغليف المفتاح للـ .pcv المحفوظ</string>
+    <string name="file_receive">استقبال مفتاح ملف</string>
+    <string name="file_exchange_need_vault">افتح الخزنة وزيد هوية وجهة اتصال أولًا.</string>
+    <string name="file_verify_trusted">توقيع موثوق: %1$s. الملف يطابق توقيعه.</string>
+    <string name="file_verify_unknown">توقيع صحيح من موقّع مجهول. البصمة: %1$s. الملف يطابق، بصح هذه الهوية ليست في جهات اتصالك.</string>
+    <string name="file_verify_invalid">توقيع غير صحيح. الملف أو التوقيع تغيّر، أو لا ينتميان لبعضهما.</string>
+    <string name="file_send_ready">مفتاح جديد لهذا الملف جاهز لـ %1$s. الآن اختر الملف في الأعلى، شفّره بزر العمل (keyfile فقط بلا كلمة سر)، احفظ الـ .pcv، ثم ارجع وغلّف المفتاح للـ .pcv المحفوظ.</string>
+    <string name="file_send_wrapped">المفتاح المغلف تحفظ. أرسل الملفين: الـ .pcv وملف المفتاح المغلف.</string>
+    <string name="file_receive_trusted">مرسل موثوق: %1$s. المفتاح يطابق هذا الـ .pcv. فعّل المفتاح، ثم اختر الـ .pcv في الأعلى وفك التشفير (keyfile فقط).</string>
+    <string name="file_receive_unknown">توقيع صحيح من مرسل مجهول. البصمة: %1$s. المفتاح يطابق هذا الـ .pcv، بصح هذه الهوية ليست في جهات اتصالك. فعّل فقط إن كنت تنتظر هذا الملف.</string>
+    <string name="file_receive_mismatch">هذا المفتاح لا يطابق الـ .pcv المختار، أو لم يوجّه لهذه الخانة. لم يُفعّل شيء.</string>
+    <string name="file_receive_arm">تفعيل المفتاح للفك</string>
+    <string name="file_receive_save_arm">حفظ المفتاح في الخزنة وتفعيله</string>
+    <string name="file_receive_armed">المفتاح تفعّل. اختر الـ .pcv في الأعلى وفك بزر العمل.</string>
+    <string name="file_exchange_error">العملية ما كملتش. لم يتغير شيء.</string>
+    <string name="file_send_pick_contact">اختر جهة الاتصال</string>
 </resources>

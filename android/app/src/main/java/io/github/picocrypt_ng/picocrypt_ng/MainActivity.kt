@@ -58,6 +58,7 @@ import io.github.picocrypt_ng.picocrypt_ng.ui.components.DecryptOptionsCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.DecryptionInfoCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.ErrorDialog
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.FileCard
+import io.github.picocrypt_ng.picocrypt_ng.ui.components.FileExchangeCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.KeyfileCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.LogoBar
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.PasswordCard
@@ -408,6 +409,7 @@ fun MainLayout() {
             )
         }
         if (isKeyfileCardVisible) add { KeyfileCard(mainViewModel) }
+        add { FileExchangeCard(mainViewModel) }
         if (isWorkButtonVisible) add {
             WorkButton(
                 mainViewModel = mainViewModel,

@@ -245,6 +245,19 @@ class StagingServiceTest {
         assertFalse(StagingSummary(1, 0, 0, 0, 0, 0, declaredBytes = limit).isLargeSelection)
         assertTrue(StagingSummary(1, 0, 0, 0, 0, 0, declaredBytes = limit + 1).isLargeSelection)
     }
+    @Test fun transientProviderMetadataFailure_onlyForSettlingMetadata() {
+        for (message in listOf(
+            "Source metadata changed", "Conflicting provider sizes",
+            "Source ended before declared size", "Source exceeds declared size",
+        )) {
+            assertTrue(StagingService.isTransientProviderMetadataFailure(
+                AppError.FileError.CopyFailed(technicalMessage = message)))
+        }
+        assertFalse(StagingService.isTransientProviderMetadataFailure(
+            AppError.FileError.CopyFailed(technicalMessage = "Input publication was not confirmed")))
+        assertFalse(StagingService.isTransientProviderMetadataFailure(
+            java.io.IOException("Source metadata changed")))
+    }
     @Test fun hasSpaceFor_refusesWhenTight() {
         assertEquals(false, StagingService.hasSpaceFor(total = 1000, usable = 3000))
         assertEquals(true, StagingService.hasSpaceFor(total = 1000, usable = 2L * 1000 + StagingService.SPACE_MARGIN_BYTES))

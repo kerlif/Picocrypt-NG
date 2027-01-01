@@ -82,6 +82,18 @@ object StagingService {
     fun hasSpaceFor(total: Long, usable: Long): Boolean = total >= 0 && usable >= 0 &&
         total <= (Long.MAX_VALUE - SPACE_MARGIN_BYTES) / 2 && usable >= requiredBytes(total)
 
+    // A provider may still be settling a freshly saved document (media scan
+    // updating size or timestamps) while it is copied. That transient
+    // metadata disagreement is worth exactly one retry with fresh metadata;
+    // a second failure is reported as before.
+    internal fun isTransientProviderMetadataFailure(failure: Throwable): Boolean =
+        failure is AppError.FileError.CopyFailed && failure.technicalMessage in setOf(
+            "Source metadata changed",
+            "Conflicting provider sizes",
+            "Source ended before declared size",
+            "Source exceeds declared size",
+        )
+
     private val stagingMutex = kotlinx.coroutines.sync.Mutex()
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var discardedSelection: Deferred<Boolean>? = null
@@ -777,6 +789,8 @@ object StagingService {
     ): Result<StagedSelection> {
         var receiver: Pcv3ProviderSelection? = null
         var delivered = false
+        var attempt = 0
+        while (true) {
         try {
             val (metadata, name) = withContext(Dispatchers.IO) {
                 val source = AndroidStagingSource(context)
@@ -818,10 +832,17 @@ object StagingService {
             return Result.failure(Pcv3BridgeFailure("PCV3_BRIDGE_FAILURE"))
         } catch (failure: Exception) {
             currentCoroutineContext().ensureActive()
+            if (attempt == 0 && isTransientProviderMetadataFailure(failure)) {
+                attempt++
+                receiver?.close()
+                receiver = null
+                continue
+            }
             return Result.failure(if (failure is AppError || failure is Pcv3BridgeFailure) failure
                 else localizedCopyError(context, R.string.error_copy_files_failed, failure))
         } finally {
             if (!delivered) receiver?.close()
+        }
         }
     }
 

@@ -485,4 +485,5 @@
     <string name="protection_advice_software">It still cannot be copied by an ordinary app, but a compromised system could reach deeper. Rely on your vault password first, keep the phone updated, and export an encrypted backup.</string>
     <string name="protection_level_unknown">Level: unknown. The phone did not report where the key lives.</string>
     <string name="protection_advice_unknown">Treat it as basic protection. Rely on your vault password first and export an encrypted backup.</string>
+    <string name="vault_decoy_description">A second password that opens a separate, plausible vault. If someone forces you to unlock, give this one and your real entries stay hidden. Set it now; it cannot be added later, and put a few believable entries inside.</string>
 </resources>

@@ -179,24 +179,6 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
         when {
             !state.exists -> {
                 Text(stringResource(R.string.vault_create_hint))
-                OutlinedButton(
-                    onClick = {
-                        generatedPassphrase = VaultPassphrase.generate()
-                        password = generatedPassphrase
-                        confirmation = generatedPassphrase
-                    },
-                    enabled = !state.busy,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.vault_generate_passphrase))
-                }
-                if (generatedPassphrase.isNotEmpty()) {
-                    Text(generatedPassphrase)
-                    Text(stringResource(R.string.vault_generated_hint))
-                }
-                if (password.isNotEmpty() && !VaultPassphrase.isAcceptable(password)) {
-                    Text(stringResource(R.string.vault_password_too_short))
-                }
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
@@ -215,6 +197,25 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedButton(
+                    onClick = {
+                        generatedPassphrase = VaultPassphrase.generate()
+                        password = generatedPassphrase
+                        confirmation = generatedPassphrase
+                    },
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.vault_generate_passphrase))
+                }
+                if (generatedPassphrase.isNotEmpty()) {
+                    Text(generatedPassphrase)
+                    Text(stringResource(R.string.vault_generated_hint))
+                }
+                if (password.isNotEmpty() && !VaultPassphrase.isAcceptable(password)) {
+                    Text(stringResource(R.string.vault_password_too_short))
+                }
+                Text(stringResource(R.string.vault_decoy_description))
                 OutlinedTextField(
                     value = decoyPassword,
                     onValueChange = { decoyPassword = it },

@@ -110,7 +110,7 @@ object FileCopyService {
         inputCopyMutex.lock()
         return try {
             afterAcquire()
-            val internalDir = try {
+            var internalDir = try {
                 withContext(Dispatchers.IO) {
                     if (!retryInputRetirementLocked(context)) throw IOException("Input workspace retirement is unconfirmed")
                     inputDirectory(context)
@@ -125,7 +125,7 @@ object FileCopyService {
                 }
                 .orEmpty()
             val fixedFileName = if (ext.isEmpty()) "input_file" else "input_file.$ext"
-            val destFile = File(internalDir, fixedFileName)
+            var destFile = File(internalDir, fixedFileName)
             var incompleteFile: File? = null
             var incompleteIdentity: FileIdentity? = null
             var publishedIdentity: FileIdentity? = null
@@ -142,6 +142,31 @@ object FileCopyService {
                             internalDir.canonicalFile != File(context.filesDir.canonicalFile, internalDir.name)
                         ) {
                             throw IOException("Could not create internal input directory")
+                        }
+                        if (receiver != null &&
+                            java.nio.file.Files.exists(destFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                        ) {
+                            // An orphaned copy at the fixed destination (its owner
+                            // record was lost) would block every later selection
+                            // with this extension at no-replace publication.
+                            // Preserve it untouched in a retired workspace and
+                            // claim the successor instead of deleting anything.
+                            if (!retireInputWorkspaceLocked(
+                                    context, internalDir, AndroidPcv3FilesystemBoundary, File::createNewFile,
+                                )
+                            ) throw IOException("Input destination already exists")
+                            internalDir = inputDirectory(context)
+                            destFile = File(internalDir, fixedFileName)
+                            if (java.nio.file.Files.exists(
+                                    destFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS,
+                                )
+                            ) throw IOException("Input destination already exists")
+                            if ((!internalDir.exists() && !internalDir.mkdirs()) ||
+                                !internalDir.isDirectory ||
+                                internalDir.canonicalFile != File(context.filesDir.canonicalFile, internalDir.name)
+                            ) {
+                                throw IOException("Could not create internal input directory")
+                            }
                         }
                         if (receiver != null) armInputCustody(context, internalDir)
 

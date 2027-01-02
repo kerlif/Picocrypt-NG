@@ -69,6 +69,8 @@ private const val MAX_IMPORT_FILE_BYTES = 4 * 1024 * 1024
 fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
+    val identityCopyLabel = stringResource(R.string.identity_copy_public)
+    val exportLabel = stringResource(R.string.vault_export_label)
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var decoyPassword by remember { mutableStateOf("") }
@@ -363,7 +365,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                             onClick = {
                                 ClipboardClearer.copySensitive(
                                     context,
-                                    context.getString(R.string.identity_copy_public),
+                                    identityCopyLabel,
                                     deviceInfo.publicIdentity,
                                 )
                             },
@@ -453,7 +455,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                             onClick = {
                                 ClipboardClearer.copySensitive(
                                     context,
-                                    context.getString(R.string.identity_copy_public),
+                                    identityCopyLabel,
                                     identity.publicIdentity,
                                 )
                             },
@@ -531,7 +533,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                             onClick = {
                                 ClipboardClearer.copySensitive(
                                     context,
-                                    context.getString(R.string.vault_export_label),
+                                    exportLabel,
                                     state.exportText,
                                 )
                                 viewModel.clearExport()

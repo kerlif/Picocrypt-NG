@@ -1,188 +1,217 @@
+<a href="https://github.com/kerlif/3DN-Vault/actions/workflows/my-android.yml"><img src="https://github.com/kerlif/3DN-Vault/actions/workflows/my-android.yml/badge.svg"></a>
+
+<p align="center"><img align="center" src="/images/3dn-vault-logo.svg" width="256" alt="3DN Vault"></p>
+
 # 3DN Vault
 
-3DN Vault is a fork of [Picocrypt NG](https://github.com/Picocrypt-NG/Picocrypt-NG), adding a text tab, an encrypted key vault with a decoy slot, identities and contacts. It is free software under the GNU General Public License v3.0 (see LICENSE); the original Picocrypt NG documentation follows below.
+3DN Vault encrypts files, text and keys locally on Android. It is a fork of
+[Picocrypt NG](https://github.com/Picocrypt-NG/Picocrypt-NG): the file
+encryption core (PCV3) is inherited unchanged, and three tabs are added on
+top of it — **Files**, **Text** and **Vault** — with an encrypted key vault
+that has a decoy slot, portable and device-bound identities, contacts, and
+signed recipient messages. Everything runs offline; the Android app declares
+no `INTERNET` permission.
 
----
-
-<a href="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-windows.yml"><img src="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-windows.yml/badge.svg"></a>
-<a href="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-windows-legacy.yml"><img src="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-windows-legacy.yml/badge.svg"></a>
-<a href="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-macos.yml"><img src="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-macos.yml/badge.svg"></a>
-<a href="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-linux.yml"><img src="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-linux.yml/badge.svg"></a>
-
-<p align="center"><img align="center" src="/images/logo.png" width="512" alt="Picocrypt NG"></p> 
-
-Picocrypt NG encrypts files and folders locally using XChaCha20 and Argon2id. It provides desktop, command-line, Android and browser interfaces.
-
-Picocrypt NG 3.0 introduced PCV3. Registry archives and grouped Normal volumes
-require 3.1 or later. Older supported volumes remain readable. The browser
-bridge can return a verified ZIP from ordinary Normal and D1 registry archives.
-[Latest release](https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest)
+3DN Vault is free software under the GNU General Public License v3.0 (see
+[LICENSE](LICENSE)). The name is written **3DN**; the Android package is
+`io.github.kerlif.mdnvault` because a package segment cannot start with a
+digit (`m` is `3` rotated 180°).
 
 <br>
-<p align="center"><img align="center" src="/images/screenshot.png" width="318" alt="Picocrypt NG"></p>
+<p align="center"><img align="center" src="/images/screenshot.png" width="318" alt="File encryption screen inherited from Picocrypt NG"></p>
 
 <!--  DO NOT REMOVE (but you can add more lines)  -->
 # History
 
-Picocrypt NG is a community-developed continuation of the archived [Picocrypt](https://github.com/Picocrypt) project.
+3DN Vault is a fork of Picocrypt NG, itself a community-developed
+continuation of the archived [Picocrypt](https://github.com/Picocrypt)
+project.
 
-*The original Picocrypt author does not endorse, develop, nor support Picocrypt NG.*
+*The original Picocrypt author does not endorse, develop, nor support
+Picocrypt NG. Neither the Picocrypt nor the Picocrypt NG maintainers endorse,
+develop, nor support 3DN Vault.*
 
-When referencing Picocrypt NG, please always include the "NG" suffix to ensure distinction.
+When referencing Picocrypt NG, please always include the "NG" suffix to
+ensure distinction. When referencing this fork, please use "3DN Vault" so
+its added formats and security properties are not attributed upstream.
 <!--/ DO NOT REMOVE  -->
 
 # Downloads
 
-Read the [features and limitations](#features) before using Picocrypt NG.
+Read the [features and limitations](#features) before using 3DN Vault.
 
-Download official builds from this repository and follow the [release verification guide](SIGNING.md). When sharing Picocrypt NG, link to this repository.
-
-## Windows
-**Windows 10/11:** Download the latest <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG-Setup.exe">installer</a> or <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG-portable.exe">portable executable</a>. A CLI-only Windows build is available <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG-cli.exe">here</a>.
-
-**Windows 7/8 (Legacy Systems):** Download the <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG-cli-Legacy.exe">legacy CLI build</a>. The current build configuration uses official Go source with pinned [go-legacy-win7 compatibility patches](.github/toolchains/legacy-go/manifest.json). The CLI has no GUI or OpenGL dependencies.
-
-The legacy build is for command-line use only. Use the standard installer or portable executable on Windows 10/11.
-
-If your antivirus flags a download, check its origin and signatures using the [verification guide](SIGNING.md).
-
-**Code signing:** The current Windows release workflows require Authenticode signing through the [SignPath Foundation](https://signpath.org/) and verification against the pinned production certificate. This configuration does not apply retroactively to the published 2.18 downloads. See the [verification guide](SIGNING.md#windows-authenticode).
-
-## macOS
-Download Picocrypt NG <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG.dmg">here</a>, open the container, and drag Picocrypt NG to your Applications.
-
-Picocrypt NG is also available through the third-party MacPorts port:
-```
-sudo port install picocrypt-ng
-```
-This port is maintained outside this repository and is not published by the Picocrypt NG maintainers, so release timing, build flags, and packaging behavior are controlled by MacPorts and its maintainers.
-
-**Apple Silicon vs Intel:** The released macOS app is built for Apple Silicon and targets macOS 15.0+. Intel Mac users and users on older macOS releases need to <a href="src/README.md">build from source</a> or use the CLI-only version where appropriate.
-
-The release has an ad-hoc signature. On first launch, macOS 15 and later may ask for approval because the app has no Apple notarization. Verify the downloaded disk image using the [release verification instructions](SIGNING.md#sigstore-verification-keyless). Try opening the app once, then go to **System Settings → Privacy & Security**, find the message for Picocrypt NG, and choose **Open Anyway**. [Apple’s Gatekeeper guidance](https://developer.apple.com/news/?id=saqachfa).
-
-The CLI-only build avoids the `.app` bundle path and is useful for terminal-only use.
-
-## Linux
-Starting with 3.1, the native amd64 and arm64 binaries are built on Ubuntu 22.04 (glibc 2.35). The amd64 `.deb` is tested on Ubuntu 22.04 and 24.04.
-
-Download the raw binary for <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG">amd64</a> or <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG-arm64">arm64</a> (you may need the packages below). CLI-only builds are also available for <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG-cli">amd64</a> and <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG-cli-arm64">arm64</a>. Alternatively, try the <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG.deb">.deb</a> or <a href="https://flathub.org/en/apps/io.github.picocrypt_ng.Picocrypt-NG">Flatpak</a>.
-```
-sudo apt install -y libc6 libgcc-s1 libgl1 libgtk-3-0 libstdc++6 libwayland-client0 libx11-6
-```
+There is no stable release yet. Current Android builds are produced by the
+`my-android` GitHub Actions workflow in this repository and signed with the
+project's own key; download the APK artifact from a successful run and
+verify it before installing. Desktop, CLI and browser builds of the
+inherited core are published by
+[Picocrypt NG](https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest),
+not by this fork.
 
 ## Android
-The native Android app requires Android 8.0 or newer and supports <code>armeabi-v7a</code>, <code>arm64-v8a</code>, <code>x86</code>, and <code>x86_64</code>. Download the signed universal APK <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/releases/latest/download/Picocrypt-NG-android-universal.apk">here</a>, or choose the smaller matching per-ABI APK from the latest GitHub release. PCV3 operations require sufficient available memory for the fixed 1 GiB KDF, including on 32-bit devices. PR artifacts remain debug/testing-only.
 
-When you select a folder, the Android app shows the file and empty folder counts.
-Review any proposed omissions and name changes before copying. A virtual document
-may need to be exported from its original app first. If you accept omissions,
-keep the originals. Your storage provider may change modification times on extraction.
+The native Android app requires Android 8.0 or newer and supports
+<code>armeabi-v7a</code>, <code>arm64-v8a</code>, <code>x86</code>, and
+<code>x86_64</code>. PCV3 file operations require sufficient available memory
+for the fixed 1 GiB KDF, including on 32-bit devices. The Text and Vault
+features use a lighter 64 MiB Argon2id profile (see
+[Technical details](#technical-details)) and work on phones where the file
+KDF is heavy.
 
 **APK verification:**
 
-- Application ID: `io.github.picocrypt_ng.picocrypt_ng`
-- SHA-256 signing certificate fingerprint:
+- Application ID: `io.github.kerlif.mdnvault`
+- The signing-certificate fingerprint will be published here with the first
+  stable release. Until then, verify the APK came from a workflow run in
+  this repository and check its checksum against the run artifact.
 
-```text
-E2:F2:A9:71:23:1A:A0:B8:68:82:C6:3B:87:B6:89:C7:16:32:C6:D5:51:68:B1:CE:85:69:52:D0:7F:61:72:B7
-```
+Verify the APK signature and certificate with
+`apksigner verify --print-certs <apk>`.
 
-Verify the APK signature and certificate with `apksigner verify --print-certs Picocrypt-NG-android-universal.apk`.
-For the APK file checksum, compare `sha256sum` with the digest next to that release asset on GitHub.
+When you select a folder, the Android app shows the file and empty folder
+counts. Review any proposed omissions and name changes before copying. A
+virtual document may need to be exported from its original app first. If you
+accept omissions, keep the originals. Your storage provider may change
+modification times on extraction.
 
-For local Android builds and architecture details, see <a href="android/README.md">android/README.md</a>.
+For local Android builds and architecture details, see
+<a href="android/README.md">android/README.md</a>.
 
-## CLI
-Picocrypt NG includes a command-line interface in this repository; see <a href="CLI.md">CLI.md</a> for usage. It encrypts literal file and folder operands; use quoted explicit glob patterns when pattern matching is intended. It also supports paranoid mode and Reed-Solomon encoding. You can use it on systems that don't have a GUI or can't run the GUI app.
+## Desktop, CLI and Web
 
-Use <a href="CLI.md#json-results"><code>--json</code></a> for non-interactive results from <code>encrypt</code>, <code>decrypt</code> and <code>verify</code>.
-
-## Web
-Picocrypt NG provides a browser app <a href="https://picocrypt-ng.github.io/">here</a> for in-memory single-file operations. This repository's WASM bridge creates PCV3 with a password, keyfiles, or both, and reads supported PCV1/PCV2/PCV3 volumes. It supports Paranoid mode, Reed-Solomon payload protection, comments and explicit D1 selection. Force output is marked unverified. Browser size limits are exposed by `picocryptCapabilities()`; sufficient browser memory is also required. Folder workflows, split volumes and large streaming jobs remain desktop/CLI/native-app features. Owned buffers are wiped best-effort; JavaScript and runtime copies cannot be guaranteed wiped. The hosted page is deployed separately and may use an older core.
+This repository still carries the inherited Picocrypt NG desktop, CLI and
+browser code, but 3DN Vault releases target Android. For maintained desktop,
+command-line and browser builds, use
+[Picocrypt NG](https://github.com/Picocrypt-NG/Picocrypt-NG). Files encrypted
+by 3DN Vault's Files tab are ordinary PCV3 volumes and open in Picocrypt NG;
+the Text and Vault formats below are specific to this fork.
 
 ## Translations
-Community translations for Picocrypt NG are hosted in the
-[Picocrypt-NG Weblate project](https://hosted.weblate.org/projects/picocrypt-ng/).
-When the project is operationally unlocked, the desktop and native Android
-components accept target-language corrections and proposals for new languages.
-Component configuration disables editing the base English catalogs and
-managing source string IDs. Every Weblate repository change is proposed from a
-fork through a GitHub pull request; human approval and the required CI checks
-remain mandatory before merge. The complete operational contract is recorded in
-[WEBLATE_SETUP.md](docs/localization/WEBLATE_SETUP.md).
 
-Security-sensitive wording must preserve the meaning documented in the
-[translation guide](docs/localization/TRANSLATION_GUIDE.md). Community
-linguistic review is continuous, so the bundled catalogs are not presented as
-certified native-language reviews.
-
-Current desktop and native Android builds bundle application UI catalogs for
-English, Russian, German, French, Spanish, Simplified Chinese, Hindi, Korean,
-Arabic, Catalan, Estonian, Finnish, Italian, Brazilian Portuguese, Japanese,
-Polish, Ukrainian, Turkish, Traditional Chinese, Dutch, Indonesian, Persian,
-Vietnamese, European Portuguese, Czech, Swedish, Hebrew, Bengali, Thai, and Romanian.
-In the desktop language menu, search by language name or tag (for example,
-`pt-PT`), use the arrow keys to select a result, and press Enter to switch.
-Escape closes the menu without changing the language. Fyne-owned dialogs and raw
-backend status text may remain English. Android 13 and newer expose the system
-per-app language selector; older Android versions follow the system locale. The
-CLI remains English-only. Catalog structure, placeholders, plurals, and locale
-registration are enforced in repository tests; translation and rendering
-corrections continue through the same reviewed pull-request workflow.
-
-## File Associations
-Double-click `.pcv` files to open Picocrypt NG in decrypt mode on Windows, macOS, and Linux. Installer/`.deb`/`.app` packages register the association automatically.
+The inherited interface bundles application UI catalogs for English, Russian,
+German, French, Spanish, Simplified Chinese, Hindi, Korean, Arabic, Catalan,
+Estonian, Finnish, Italian, Brazilian Portuguese, Japanese, Polish,
+Ukrainian, Turkish, Traditional Chinese, Dutch, Indonesian, Persian,
+Vietnamese, European Portuguese, Czech, Swedish, Hebrew, Bengali, Thai, and
+Romanian. New 3DN Vault strings currently ship in Arabic and English; other
+languages fall back until they are translated. Android 13 and newer expose
+the system per-app language selector; older Android versions follow the
+system locale.
 
 # Scope
 
-Picocrypt NG encrypts selected files and folders. It does not provide full-disk encryption. New encryption uses PCV3; supported legacy v1/v2 volumes remain readable.
+3DN Vault encrypts selected files and folders, short text messages, and a
+small vault of keys and identities. It does not provide full-disk
+encryption, cloud sync, or account recovery: there is no server and no
+password reset. New file encryption uses PCV3; supported legacy v1/v2
+volumes remain readable.
 
 # Features
 
-To encrypt on desktop, select or drop your files, provide a password, keyfiles, or both, and choose Encrypt. To decrypt, select the encrypted volume and provide the same factors. Select D1 explicitly when opening a D1 volume.
+The app has three swipeable tabs. **Files** is the inherited Picocrypt NG
+file encryption. **Text** encrypts and decrypts short messages.
+**Vault** stores keys, identities and contacts behind a password, with an
+optional decoy slot.
 
-Available options depend on the interface:
 <ul>
-	<li><strong>Password generator</strong>: Generate passwords with a chosen length and character set using cryptographically secure randomness.</li>
-	<li><strong>Comments</strong>: Normal PCV3 and legacy comments are plaintext metadata. Never put secrets in them. Their previews are marked unverified. Legacy v1 comments cannot be authenticated. A confirmed comment comes from the authenticated reader result. D1 encrypts comments and shows them only after verification. The desktop and native Android apps let you edit a D1 comment. If you turn off Deniability with a comment present, you can stay in D1 or clear the comment and switch to Normal.</li>
-	<li><strong>Keyfiles</strong>: Native desktop, CLI and Android encryption uses PCV3 by default, with a password, keyfiles, or both. Normal PCV3 and D1 apply the selected factors together. Use non-empty, secret, unpredictable keyfiles and keep them available for decryption. Supported legacy v1/v2 volumes remain readable; see <a href="Internals.md#keyfile-design">format-specific keyfile details</a>.</li>
-	<li><strong>Paranoid mode</strong>: Add a Serpent-CTR layer plus HMAC-SHA3 authentication. This also increases the Argon2id work factor for Normal PCV3 and legacy volumes. D1 uses its fixed 1 GiB, eight-pass, eight-lane profile with either cipher suite. Paranoid mode adds processing cost and still requires strong credentials and a trusted endpoint.</li>
-	<li><strong>Reed-Solomon</strong>: Reed-Solomon adds error-correction redundancy so Picocrypt NG can detect and repair limited corruption. It cannot prevent corruption and cannot recover data after corruption exceeds the redundancy budget.</li>
-	<li><strong>Recovery and Force</strong>: Ordinary PCV3 decryption publishes plaintext only after authentication. Native PCV3 recovery stores partial or unverified results as separate forensic artifacts with range and final-record verification details. It keeps the source and does not automatically extract these artifacts. Unverified recovery requires separate consent. Legacy Force decrypt and browser Force can retain unverified bytes; do not treat them as authentic. Native legacy Force skips automatic extraction when an authentication check was bypassed. Reed-Solomon can help recover limited corruption when present.</li>
-	<li><strong>Split into chunks</strong>: Large legacy and PCV3 outputs can be split into custom-sized chunks and recombined during decryption. PCV3 removes the complete container only after every chunk is durably published.</li>
-	<li><strong>Compress files</strong>: Picocrypt NG combines multiple files in a ZIP archive without compression by default. Select compression to use Deflate. For many small files, keeping them in one archive avoids a separate key derivation for each file.</li>
-	<li><strong>Deniability</strong>: PCV3 D1 creates a random-looking container with optional Paranoid mode. Its Argon2id profile always uses 1 GiB, eight passes and eight lanes. It supports files, folders, multiple inputs, compression, and raw CLI stdin/stdout. D1 archive payloads can be saved as ZIP files or extracted with the desktop Auto unzip option. Deniability concerns the container's appearance; filenames, file sizes and other storage metadata remain visible.</li>
-	<li><strong>Recursively</strong>: Picocrypt NG processes files in the selected folders and subfolders individually. A batch can decrypt standalone Normal PCV3 files alongside supported legacy volumes using the selected password and keyfiles. For a batch of D1 volumes, enable <strong>All selected files are PCV3 D1</strong>: every file is then opened as D1, without trying other formats. A failed file is kept and the batch continues; cancellation stops processing further files. PCV3 outputs never replace existing files, and PCV3 encrypted originals are retained. Recovery and PCV3 split volumes remain single-file operations. The desktop app shows a per-file report until you close it or select new inputs. When safe, <strong>Retry failed files</strong> selects only failed inputs. Enter your credentials again, review the settings and start the new batch. Source deletion starts off disabled.</li>
-	<li><strong>File associations</strong>: Double-click <code>.pcv</code> files to open Picocrypt NG in decrypt mode. Setup.exe (Windows), <code>.deb</code> (Linux), and <code>.app</code> (macOS) register the association automatically.</li>
+	<li><strong>Files (PCV3, unchanged)</strong>: Password, keyfiles, or both; Paranoid mode (Serpent-CTR plus HMAC-SHA3); Reed-Solomon error correction; compression; split into chunks; D1 deniable containers; comments (plaintext in Normal mode — never put secrets in them). A 32-byte key stored in the vault can be armed in memory as a keyfile for one operation, without writing a temporary plaintext keyfile. See <a href="Internals.md">Internals</a> for the PCV3 format.</li>
+	<li><strong>Text (<code>3DNT1:</code>)</strong>: Encrypt short text with a password and copy or share the result. XChaCha20-Poly1305 with Argon2id (64 MiB, 3 passes, 4 lanes), the prefix and header authenticated as AAD, a 256 KiB limit, and a single generic error with no output on failure. Legacy <code>PCTX1:</code> messages remain readable. Sensitive copies are marked on Android 13+ and a clipboard clear is attempted after 60 seconds.</li>
+	<li><strong>Vault with decoy slot</strong>: Two fixed 64 KiB slots in random order, each sealed with its own salt and nonce and random padding inside the authenticated plaintext; an unused slot is random bytes. The real and decoy passwords are both set only at creation and must differ; opening tries both slots, and saving reseals the open slot while preserving the other slot's bytes. The decoy starts empty and is filled by the user — there is no fixed decoy content. New vault passwords under 16 characters are rejected, and a six-word passphrase generator is built in.</li>
+	<li><strong>Identities and contacts (<code>3DNI1:</code>)</strong>: Portable X25519/Ed25519 identities whose private half stays inside the encrypted vault slot, plus contacts imported from their public identity string after comparing the full SHA-256 fingerprint over another channel.</li>
+	<li><strong>Recipient messages (<code>3DNR1:</code>)</strong>: HPKE (DHKEM(X25519, HKDF-SHA256) + HKDF-SHA256 + ChaCha20-Poly1305) to a contact, signed inside the ciphertext by one of your identities; the header carries no recipient identifier. Decryption shows the sender as trusted only when the signature fingerprint matches a saved contact.</li>
+	<li><strong>Symmetric key messages (<code>3DNK1:</code>)</strong>: Encrypt text directly with a 32-byte key stored in the vault (HKDF-SHA256 + XChaCha20-Poly1305).</li>
+	<li><strong>Encrypted export / import (<code>3DNE1:</code>)</strong>: Export the vault by copy/paste, either encrypted to a contact (HPKE, signed inside) or with a backup passphrase of at least six words (Argon2id + XChaCha20-Poly1305). Import shows a preview of names and types only, merges into the open slot after confirmation, and skips exact duplicates. Device-bound identities are never exported. Exporting <em>to a contact</em> sends only items you select — never identities or contacts — and the importer rejects any identity found in such a payload. Full-vault transfer is backup-passphrase only.</li>
+	<li><strong>Device-bound identity</strong>: On Android 12 (API 31)+, each vault slot also has a P-256 ECDH/ECDSA identity generated inside Android Keystore (StrongBox first, with fallback). Private keys never leave Keystore and are excluded from every export. See <a href="#device-bound-identity-android">below</a>.</li>
+	<li><strong>Locking</strong>: One activity-level lock owner: leaving the app or 120 seconds of inactivity locks the vault and text tabs from any tab, cancels running operations, and wipes any armed vault keyfile. Screenshots are always forbidden in Text and Vault, including mid-swipe. An optional fingerprint lock guards the app UI only — it never opens the vault, so it cannot expose which slot is real.</li>
 </ul>
+
+# Technical details
+
+| Format | Purpose | Construction |
+|---|---|---|
+| PCV3 (`.pcv`) | Files | Inherited unchanged: XChaCha20, keyed BLAKE2b-512, Argon2id fixed 1 GiB; Paranoid adds Serpent-256-CTR + HMAC-SHA3-512 |
+| `3DNT1:` | Password text | Argon2id 64 MiB / 3 / 4 → XChaCha20-Poly1305, prefix+header as AAD, known KDF profiles only, 256 KiB limit |
+| Vault file | Keys, identities, contacts | Two fixed 64 KiB slots, random order, per-slot salt/nonce, random padding inside authenticated plaintext, outer AES-GCM Android Keystore wrapper, atomic writes |
+| `3DNI1:` | Public identity | Version/type + X25519 + Ed25519 (portable) or P-256 (device-bound); fingerprint = SHA-256 over type + both public keys |
+| `3DNK1:` | Symmetric text | HKDF-SHA256 from a 32-byte vault key → XChaCha20-Poly1305, prefix+header as AAD |
+| `3DNR1:` | Recipient text | HPKE DHKEM(X25519 or P-256) + HKDF-SHA256 + ChaCha20-Poly1305, sender key and signature inside the ciphertext |
+| `3DNE1:` | Vault export | Mode 1: HPKE to a contact, signed inside. Mode 2: Argon2id 64 MiB / 3 / 4 + XChaCha20-Poly1305 backup passphrase. Mode 3: HPKE to a device-bound identity |
+
+Unknown versions, types, algorithms, trailing bytes and oversized inputs are
+rejected with a single generic error and no output. The new formats are
+covered by independent golden vectors, tamper and wrong-key tests, and
+parser fuzzing. File encryption itself is not redesigned by this fork.
+
+Vault limits: 100 contacts, 100 key items, names up to 64 bytes, secrets up
+to 192 bytes; a worst-case full vault is proven by test to fit the fixed
+slot size, and a clear error is shown before any write that would not fit.
 
 # Security
 
-For more information on how Picocrypt NG handles cryptography, see <a href="Internals.md">Internals</a> for the technical details.
+For more information on how the inherited file format handles cryptography,
+see <a href="Internals.md">Internals</a> for the technical details.
 
-Picocrypt NG protects stored volumes and assumes a trusted host while credentials and plaintext are in use. It does not protect against a compromised endpoint or attempt to prevent side-channel analysis.
+3DN Vault protects stored data and assumes a trusted host while credentials
+and plaintext are in use. It does not protect against a compromised endpoint
+or attempt to prevent side-channel analysis. There is no network code in the
+Android app and no account to recover: a forgotten vault password, decoy
+password or export passphrase cannot be reset by anyone.
 
-PCV3 authenticates its header, records and final record before publishing ordinary plaintext. Legacy v1 lacks the v2 full-header HMAC. In legacy v2 keyfile volumes, the authentication, Serpent and rekey subkeys are password-derived without the keyfile; recover these volumes and re-encrypt them as PCV3. Force recovery has the separate trust limits described above.
+The decoy slot is plausible-deniability support, not a guarantee: both slots
+behave identically and the decoy content is whatever you put there, but
+file sizes, timestamps and app-usage metadata remain visible to someone with
+the device. The fingerprint lock is a UI lock only and is deliberately never
+tied to opening the vault.
 
-PCV3 passwords use a fixed, bounded Unicode 18.0.0 NFC profile that preserves case and spaces. Input outside that profile is rejected before key derivation. Legacy readers retain their separate normalization and retry behavior. See the [password profile](Internals.md#pcv3-password-profile) for the exact bounds.
+PCV3 authenticates its header, records and final record before publishing
+ordinary plaintext. Legacy v1 lacks the v2 full-header HMAC. In legacy v2
+keyfile volumes, the authentication, Serpent and rekey subkeys are
+password-derived without the keyfile; recover these volumes and re-encrypt
+them as PCV3.
+
+If you ever sent a contact export made by a build before the P0 fixes, treat
+every secret and identity that was in your vault at the time as exposed:
+rotate them and re-encrypt what depends on them.
 
 # AI Usage
 
-AI tools (LLMs) assist development in this project. Picocrypt NG builds on upstream Picocrypt commit `7e403a2`, [audited by Radically Open Security in 2024](https://github.com/Picocrypt/storage/blob/main/Picocrypt.Audit.Report.pdf), with subsequent v2 changes and the new PCV3 format. The historical audit applies to that upstream revision, not to later changes or PCV3. Development practices and format-specific verification are described in [CONTRIBUTING.md](CONTRIBUTING.md#ai-assistance) and the [PCV3 security contract](docs/SECURITY_CONTRACT.md).
+AI tools (LLMs) assist development in this project. 3DN Vault builds on
+Picocrypt NG, which builds on upstream Picocrypt commit `7e403a2`,
+[audited by Radically Open Security in 2024](https://github.com/Picocrypt/storage/blob/main/Picocrypt.Audit.Report.pdf),
+with subsequent v2 changes and the PCV3 format. The historical audit applies
+to that upstream revision, not to later changes, PCV3, or any 3DN Vault
+format. The vault, identity and export formats in this fork have not had an
+independent security audit; until they do, treat 3DN Vault as personal,
+experimental software and keep another copy of anything important.
 
 # FAQ
 
 **Does the "Delete files" feature shred files?**
 
-No. Picocrypt NG deletes files without securely erasing their contents. Copies may remain in SSD storage, snapshots and backups. See the [source-deletion limits](docs/SECURITY_CONTRACT.md#publication-and-source-retention).
+No. 3DN Vault deletes files without securely erasing their contents. Copies
+may remain in SSD storage, snapshots and backups. See the
+[source-deletion limits](docs/SECURITY_CONTRACT.md#publication-and-source-retention).
 
-**Is Picocrypt NG quantum-secure?**
+**Is 3DN Vault quantum-secure?**
 
-Picocrypt NG uses symmetric cryptography with large security margins, which is generally less affected by known quantum speedups than public-key cryptography. This is not a guarantee against all future cryptanalytic developments; password strength and endpoint security still matter.
+File and text encryption use symmetric cryptography with large security
+margins, which is generally less affected by known quantum speedups than
+public-key cryptography. Identities and recipient messages use X25519,
+Ed25519 and P-256, which a large quantum computer could break. This is not
+a guarantee against all future cryptanalytic developments; password strength
+and endpoint security still matter.
+
+**What happens if I forget my vault or export password?**
+
+Nothing can recover it. There is no server, no reset and no backdoor. Keep
+an encrypted export and its passphrase somewhere safe, separate from the
+phone.
 
 # Acknowledgements
-Thank you to the significant contributors on [Open Collective](https://opencollective.com/picocrypt) who helped secure the original Picocrypt project's audit:
+Thank you to the Picocrypt and Picocrypt NG projects and contributors, whose
+file-encryption core this fork inherits, and to the significant contributors
+on [Open Collective](https://opencollective.com/picocrypt) who helped secure
+the original Picocrypt project's audit:
 <ul>
 	<li><strong>Mikołaj ($1674)</strong></li>
 	<li><strong>Guest ($842)</strong></li>
@@ -213,10 +242,6 @@ Thank you to the significant contributors on [Open Collective](https://opencolle
 	<li>Cohen ($10)</li>
 	<li>EuA ($10)</li>
 	<li>geevade ($10)</li>
-	<li>Guest ($10)</li>
-	<li>Hilebrinest ($10)</li>
-	<li>gabu.gu ($10)</li>
-	<li>Boat ($10)</li>
 	<li>Guest ($10)</li>
 </ul>
 <!-- Last updated July 12, 2024 -->

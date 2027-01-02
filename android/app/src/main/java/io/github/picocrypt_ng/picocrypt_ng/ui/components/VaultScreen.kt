@@ -89,6 +89,8 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var contactPublic by remember { mutableStateOf("") }
     var contactFingerprint by remember { mutableStateOf("") }
     var contactSuggestedName by remember { mutableStateOf("") }
+    var contactVerifying by remember { mutableStateOf(false) }
+    var contactError by remember { mutableStateOf(false) }
     var exportFileError by remember { mutableStateOf(false) }
     var importFileError by remember { mutableStateOf(false) }
     val screenScope = rememberCoroutineScope()
@@ -573,9 +575,8 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
 
 
     if (showAddContact) {
-        val scope = rememberCoroutineScope()
         AlertDialog(
-            onDismissRequest = { showAddContact = false },
+            onDismissRequest = { if (!contactVerifying) showAddContact = false },
             title = { Text(stringResource(R.string.contact_add)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -585,6 +586,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         onValueChange = { contactPublic = it },
                         label = { Text(stringResource(R.string.identity_copy_public)) },
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                        enabled = !contactVerifying,
                         maxLines = 4,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -594,31 +596,48 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         value = contactName,
                         onValueChange = { contactName = it },
                         label = { Text(stringResource(R.string.contact_name)) },
+                        enabled = !contactVerifying,
                         singleLine = true,
                     )
+                    if (contactError) {
+                        Text(stringResource(R.string.error_operation_failed))
+                    }
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        scope.launch {
+                        contactVerifying = true
+                        contactError = false
+                        // Screen scope, not dialog scope: closing the
+                        // dialog must not cancel verification, and the
+                        // dialog stays open until the result returns.
+                        screenScope.launch {
                             try {
                                 val json = JSONObject(
-                                    TextVaultBridge.identityInfo(contactPublic.trim()),
+                                    withContext(Dispatchers.IO) {
+                                        TextVaultBridge.identityInfo(contactPublic.trim())
+                                    },
                                 )
                                 contactFingerprint = json.getString("fingerprint")
                                 contactSuggestedName = json.optString("name")
+                                showAddContact = false
                             } catch (e: Exception) {
                                 contactFingerprint = ""
+                                contactError = true
+                            } finally {
+                                contactVerifying = false
                             }
                         }
-                        showAddContact = false
                     },
-                    enabled = contactPublic.isNotBlank(),
+                    enabled = contactPublic.isNotBlank() && !contactVerifying,
                 ) { Text(stringResource(R.string.text_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddContact = false }) {
+                TextButton(
+                    onClick = { showAddContact = false },
+                    enabled = !contactVerifying,
+                ) {
                     Text(stringResource(R.string.text_cancel))
                 }
             },

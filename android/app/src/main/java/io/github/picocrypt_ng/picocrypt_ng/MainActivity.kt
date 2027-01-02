@@ -14,14 +14,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -178,16 +182,25 @@ class MainActivity : ComponentActivity() {
                             appLocked = false
                         }
                     }
+                    // Centered 3DN logo, generous empty space, and a
+                    // small pill button below: a normal tap opens the
+                    // system fingerprint prompt. No hold, no full width.
                     Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Button(onClick = {
-                            AppLock.prompt(this@MainActivity, unlockTitle, cancelLabel) {
-                                appLocked = false
-                            }
-                        }) {
+                        LogoBar()
+                        Spacer(Modifier.height(32.dp))
+                        Button(
+                            onClick = {
+                                AppLock.prompt(this@MainActivity, unlockTitle, cancelLabel) {
+                                    appLocked = false
+                                }
+                            },
+                            shape = RoundedCornerShape(50),
+                            contentPadding = ButtonDefaults.ContentPadding,
+                        ) {
                             Text(stringResource(R.string.biometric_unlock))
                         }
                     }

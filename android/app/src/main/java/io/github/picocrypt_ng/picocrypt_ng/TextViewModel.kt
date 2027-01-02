@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -34,6 +35,8 @@ class TextViewModel : ViewModel() {
     // First encrypt of a session asks for password confirmation, so one
     // mistyped character does not produce an unopenable message.
     private var passwordConfirmedThisSession = false
+    private var operationJob: Job? = null
+    @Volatile private var generation = 0
 
     var lastActivityMs: Long = System.currentTimeMillis()
         private set
@@ -127,7 +130,7 @@ class TextViewModel : ViewModel() {
         ) return
         touch()
         _state.update { it.copy(busy = true, showError = false, senderStatus = 0, senderName = "") }
-        viewModelScope.launch {
+        operationJob = viewModelScope.launch {
             val started = System.currentTimeMillis()
             var done = false
             for (identity in identities) {
@@ -186,7 +189,7 @@ class TextViewModel : ViewModel() {
         if (current.busy || current.input.isEmpty() || entries.isEmpty()) return
         touch()
         _state.update { it.copy(busy = true, showError = false, senderStatus = 0, senderName = "") }
-        viewModelScope.launch {
+        operationJob = viewModelScope.launch {
             val started = System.currentTimeMillis()
             var done = false
             for (entry in entries) {
@@ -221,10 +224,12 @@ class TextViewModel : ViewModel() {
     private fun runOperation(block: suspend () -> String) {
         touch()
         _state.update { it.copy(busy = true, showError = false, senderStatus = 0, senderName = "") }
-        viewModelScope.launch {
+        operationJob = viewModelScope.launch {
             val started = System.currentTimeMillis()
+            val gen = generation
             try {
                 val result = block()
+                if (gen != generation) return@launch
                 _state.update {
                     it.copy(
                         busy = false,
@@ -251,6 +256,7 @@ class TextViewModel : ViewModel() {
     }
 
     fun lock() {
+        generation++; operationJob?.cancel(); operationJob = null
         passwordConfirmedThisSession = false
         _state.value = TextUiState()
     }

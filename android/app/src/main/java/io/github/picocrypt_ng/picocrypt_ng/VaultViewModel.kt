@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -55,6 +56,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<VaultUiState> = _state.asStateFlow()
 
     private var password: String = ""
+    private var operationJob: Job? = null
+    @Volatile private var generation = 0
 
     // Decrypted import waiting for confirmation; never persisted or
     // shown beyond names/types until the user confirms the merge.
@@ -452,6 +455,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun lock() {
+        generation++; operationJob?.cancel(); operationJob = null
         pendingImport = null
         device = null
         content = VaultSlotContent()
@@ -463,15 +467,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private fun runOperation(block: suspend () -> Unit) {
         touch()
         _state.update { it.copy(busy = true, showError = false) }
-        viewModelScope.launch {
+        val gen = generation
+        operationJob = viewModelScope.launch {
             val started = System.currentTimeMillis()
             try {
                 block()
+                if (gen != generation) return@launch
                 _state.update {
                     it.copy(busy = false, lastElapsedMs = System.currentTimeMillis() - started)
                 }
             } catch (e: Exception) {
-                // One generic error; a corrupt file is reported, never deleted.
+                if (gen != generation) return@launch
                 _state.update { it.copy(busy = false, showError = true) }
             }
             touch()

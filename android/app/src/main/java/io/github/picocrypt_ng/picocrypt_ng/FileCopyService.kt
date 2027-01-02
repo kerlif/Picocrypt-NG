@@ -107,7 +107,7 @@ object FileCopyService {
         metadata: StagingSourceEntry? = null,
         receiver: Pcv3ProviderSelection? = null,
     ): Result<String> {
-        DiagnosticLog.log("COPY_START", "scheme=${uri.scheme} authority=${uri.authority}")
+        DiagnosticLog.log("COPY_START")
         inputCopyMutex.lock()
         return try {
             afterAcquire()

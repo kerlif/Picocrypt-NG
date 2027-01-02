@@ -46,14 +46,19 @@ internal data class StagingSourceEntry(
         latest == this || copiedSize != null && size == null && latest.size == copiedSize && latest.copy(size = null) == this
 }
 
-private interface StagingAsset {
+internal interface StagingAsset {
     val assetLength: Long?
 }
 
 internal fun InputStream.expectedLength(declaredSize: Long?): Long? {
     val length = (this as? StagingAsset)?.assetLength
-    if (declaredSize != null && (declaredSize < 0 || length != null && declaredSize != length)) {
-        throw IOException("Conflicting provider sizes")
+    if (declaredSize != null && declaredSize < 0) throw IOException("Invalid declared size")
+    if (declaredSize != null && length != null && declaredSize != length) {
+        // A freshly written document can carry a stale, block-aligned size in
+        // provider metadata while the descriptor already reports the exact
+        // length. Trust the descriptor; the copy still verifies the byte
+        // count against it and re-checks metadata after copying.
+        DiagnosticLog.log("SIZE_CONFLICT", "declared=$declaredSize asset=$length")
     }
     return length ?: declaredSize
 }

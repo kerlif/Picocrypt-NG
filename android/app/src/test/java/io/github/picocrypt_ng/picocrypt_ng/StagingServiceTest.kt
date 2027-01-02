@@ -3,7 +3,9 @@ package io.github.picocrypt_ng.picocrypt_ng
 import android.content.Context
 import io.mockk.every
 import io.mockk.mockk
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.FilterInputStream
 import java.nio.file.Files
 import java.util.Locale
 import org.junit.Assert.assertArrayEquals
@@ -181,6 +183,17 @@ class StagingServiceTest {
             filesDir.deleteRecursively()
             outsideDir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `stale block-aligned provider size does not fail the copy`() {
+        // Freshly written documents can report a block-aligned size in
+        // provider metadata while the descriptor length is exact.
+        val stream = object : FilterInputStream(ByteArrayInputStream(ByteArray(8912000))), StagingAsset {
+            override val assetLength = 8912000L
+        }
+        assertEquals(8912000L, stream.expectedLength(8912896L))
+        assertEquals(8912896L, ByteArrayInputStream(ByteArray(0)).expectedLength(8912896L))
     }
 
     @Test fun resolveCollision_uniqueWhenFree() {

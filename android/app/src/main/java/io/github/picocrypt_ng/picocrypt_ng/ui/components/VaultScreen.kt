@@ -72,6 +72,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     val context = LocalContext.current
     val identityCopyLabel = stringResource(R.string.identity_copy_public)
     val exportLabel = stringResource(R.string.vault_export_label)
+    val generatedCopyLabel = stringResource(R.string.vault_copy_generated_passphrase)
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var decoyPassword by remember { mutableStateOf("") }
@@ -83,6 +84,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var importPassword by remember { mutableStateOf("") }
     var exportPassword by remember { mutableStateOf("") }
     var generatedPassphrase by remember { mutableStateOf("") }
+    var generatedPassphraseCopied by remember { mutableStateOf(false) }
     var identityName by remember { mutableStateOf("") }
     var showAddContact by remember { mutableStateOf(false) }
     var contactName by remember { mutableStateOf("") }
@@ -187,7 +189,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                 Text(stringResource(R.string.vault_create_hint))
                 OutlinedTextField(
                     value = password,
-                    onValueChange = { password = it },
+                    onValueChange = {
+                        password = it
+                        generatedPassphraseCopied = false
+                    },
                     label = { Text(stringResource(R.string.vault_password_label)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
@@ -200,7 +205,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                 )
                 OutlinedTextField(
                     value = confirmation,
-                    onValueChange = { confirmation = it },
+                    onValueChange = {
+                        confirmation = it
+                        generatedPassphraseCopied = false
+                    },
                     label = { Text(stringResource(R.string.vault_confirm_label)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
@@ -216,15 +224,39 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         generatedPassphrase = VaultPassphrase.generate()
                         password = generatedPassphrase
                         confirmation = generatedPassphrase
+                        generatedPassphraseCopied = false
                     },
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.vault_generate_passphrase))
                 }
-                if (generatedPassphrase.isNotEmpty()) {
+                // Copy appears only for the system-generated words and
+                // only while both fields still hold them exactly, so an
+                // edited password can never copy a stale passphrase.
+                if (generatedPassphrase.isNotEmpty() &&
+                    password == generatedPassphrase &&
+                    confirmation == generatedPassphrase
+                ) {
                     Text(generatedPassphrase)
                     Text(stringResource(R.string.vault_generated_hint))
+                    OutlinedButton(
+                        onClick = {
+                            ClipboardClearer.copySensitive(
+                                context,
+                                generatedCopyLabel,
+                                generatedPassphrase,
+                            )
+                            generatedPassphraseCopied = true
+                        },
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.vault_copy_generated_passphrase))
+                    }
+                    if (generatedPassphraseCopied) {
+                        Text(stringResource(R.string.vault_generated_copied))
+                    }
                 }
                 if (password.isNotEmpty() && !VaultPassphrase.isAcceptable(password)) {
                     Text(stringResource(R.string.vault_password_too_short))
@@ -251,6 +283,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                             confirmation = ""
                             decoyPassword = ""
                             generatedPassphrase = ""
+                            generatedPassphraseCopied = false
                         }
                     },
                     enabled = !state.busy && VaultPassphrase.isAcceptable(password) && password == confirmation &&

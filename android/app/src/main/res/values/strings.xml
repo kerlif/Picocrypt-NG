@@ -466,7 +466,7 @@
     <string name="spike_run">Test key protection</string>
     <string name="spike_failed">The test could not finish. Try again. If it keeps failing, keep your vault password as your main protection and export an encrypted backup.</string>
     <string name="vault_generate_passphrase">Generate 6-word passphrase</string>
-    <string name="vault_generated_hint">Write this passphrase down somewhere safe. It is your vault password; there is no recovery.</string>
+    <string name="vault_generated_hint">Save these words somewhere safe, preferably offline. They are your vault password: if you lose them, the vault cannot be opened and there is no recovery. Copying is cleared after about one minute on a best-effort basis; clipboard history or sync may still retain them.</string>
     <string name="vault_password_too_short">Vault password must be at least 16 characters. Generate a 6-word passphrase or type a longer one.</string>
     <string name="vault_import">Import</string>
     <string name="vault_import_hint">Paste an encrypted vault export (3DNE1 or PCTX1) and enter its export password. Entries merge into the currently open slot only.</string>
@@ -516,4 +516,17 @@
     <string name="vault_export_save_file">Save export to file</string>
     <string name="vault_import_from_file">Import from file</string>
     <string name="vault_import_sender">Sender fingerprint</string>
+    <string name="app_guide_open">Open app guide</string>
+    <string name="app_guide_title">How 3DN Vault works</string>
+    <string name="app_guide_body">3DN Vault encrypts locally on this phone. There is no account, no server and no Internet permission.\n\nFiles: choose a file or folder, set a password and, if you want, a keyfile, then encrypt. To open it later, choose the encrypted file and enter the same password or keyfile. Comments in normal mode are readable metadata, so never put secrets in them.\n\nText: encrypt a short message with a password, with a key from your vault, or to a contact. A contact message is signed by your identity; always compare a new contact fingerprint through another channel before adding them.\n\nVault: store keys, identities and contacts behind a vault password. The real and optional decoy passwords are set only when the vault is created. The fingerprint app lock only guards the interface; it never opens the vault.\n\nSafety: there is no password reset. If you lose the vault password, the vault cannot be opened. Save passwords somewhere safe, export an encrypted vault backup regularly, and keep the export password separately. Device-bound identity never leaves this phone and is not included in exports.</string>
+    <string name="settings_open">Open settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">App language</string>
+    <string name="settings_language_system">System language</string>
+    <string name="settings_language_note">Changing the language restarts the screen and locks Text and Vault.</string>
+    <string name="vault_copy_generated_passphrase">Copy generated words</string>
+    <string name="vault_generated_copied">Copied. Save the words somewhere safe now.</string>
+    <string name="settings_language_arabic" translatable="false">العربية</string>
+    <string name="settings_language_french" translatable="false">Français</string>
+    <string name="settings_language_english" translatable="false">English</string>
 </resources>

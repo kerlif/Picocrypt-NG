@@ -1,6 +1,7 @@
 package io.github.picocrypt_ng.picocrypt_ng
 
 
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -57,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.AdvancedCard
+import io.github.picocrypt_ng.picocrypt_ng.ui.components.AppGuideSettingsBar
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.CommentsCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.DecryptOptionsCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.DecryptionInfoCard
@@ -86,6 +88,10 @@ class MainActivity : ComponentActivity() {
         // Permission result handled - notification service will check permission before showing
     }
     
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -129,6 +135,14 @@ class MainActivity : ComponentActivity() {
                 // exists, and never opens the vault itself.
                 val biometricEnabled by
                     settingsRepository.biometricLockEnabled.collectAsState()
+                val appLanguage by settingsRepository.appLanguage.collectAsState()
+                val onLanguageChange: (String?) -> Unit = { tag ->
+                    settingsRepository.setAppLanguage(tag)
+                    // Recreating applies the locale and layout direction
+                    // everywhere. ON_STOP locks Text/Vault first, so no
+                    // open secret survives the language switch.
+                    recreate()
+                }
                 var appLocked by remember {
                     mutableStateOf(
                         settingsRepository.biometricLockEnabled.value &&
@@ -187,9 +201,14 @@ class MainActivity : ComponentActivity() {
                     // system fingerprint prompt. No hold, no full width.
                     Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
-                        verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        AppGuideSettingsBar(appLanguage, onLanguageChange)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
                         LogoBar()
                         Spacer(Modifier.height(32.dp))
                         Button(
@@ -202,6 +221,7 @@ class MainActivity : ComponentActivity() {
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
                             Text(stringResource(R.string.biometric_unlock))
+                        }
                         }
                     }
                     return@PicocryptNGTheme
@@ -238,6 +258,7 @@ class MainActivity : ComponentActivity() {
                                 window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                             }
                         }
+                        AppGuideSettingsBar(appLanguage, onLanguageChange)
                         TabRow(selectedTabIndex = pagerState.currentPage) {
                             Tab(
                                 selected = pagerState.currentPage == 0,

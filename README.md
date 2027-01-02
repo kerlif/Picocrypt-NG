@@ -104,10 +104,12 @@ German, French, Spanish, Simplified Chinese, Hindi, Korean, Arabic, Catalan,
 Estonian, Finnish, Italian, Brazilian Portuguese, Japanese, Polish,
 Ukrainian, Turkish, Traditional Chinese, Dutch, Indonesian, Persian,
 Vietnamese, European Portuguese, Czech, Swedish, Hebrew, Bengali, Thai, and
-Romanian. New 3DN Vault strings currently ship in Arabic and English; other
-languages fall back until they are translated. Android 13 and newer expose
-the system per-app language selector; older Android versions follow the
-system locale.
+Romanian. New 3DN Vault strings ship in Arabic, French and English; other
+languages fall back until they are translated. The in-app settings (gear
+icon) can follow the system language or force Arabic, French or English on
+every supported Android version; changing it restarts the screen and locks
+Text and Vault. The (i) icon opens a short in-app guide to the three tabs
+and the safety rules.
 
 # Scope
 
@@ -127,7 +129,7 @@ optional decoy slot.
 <ul>
 	<li><strong>Files (PCV3, unchanged)</strong>: Password, keyfiles, or both; Paranoid mode (Serpent-CTR plus HMAC-SHA3); Reed-Solomon error correction; compression; split into chunks; D1 deniable containers; comments (plaintext in Normal mode — never put secrets in them). A 32-byte key stored in the vault can be armed in memory as a keyfile for one operation (it expires after 120 seconds and is wiped on lock), without writing a temporary plaintext keyfile. See <a href="Internals.md">Internals</a> for the PCV3 format.</li>
 	<li><strong>Text (<code>3DNT1:</code>)</strong>: Encrypt short text with a password and copy or share the result. XChaCha20-Poly1305 with Argon2id (64 MiB, 3 passes, 4 lanes), the prefix and header authenticated as AAD, a 256 KiB limit, and a single generic error with no output on failure. Legacy <code>PCTX1:</code> messages remain readable. Sensitive copies are marked on Android 13+ and a clipboard clear is attempted after 60 seconds without reading the clipboard back; the clear is best-effort, not guaranteed (process death, OEM clipboard history or sync, or the receiving app can retain it), and it also clears anything copied from another app in that minute.</li>
-	<li><strong>Vault with decoy slot</strong>: Two fixed 64 KiB slots in random order, each sealed with its own salt and nonce and random padding inside the authenticated plaintext; an unused slot is random bytes. The real and decoy passwords are both set only at creation and must differ; opening tries both slots, and saving reseals the open slot while preserving the other slot's bytes. The decoy starts empty and is filled by the user — there is no fixed decoy content. New vault passwords under 16 characters are rejected, and a six-word passphrase generator is built in, drawing uniformly from the 7776-word EFF large wordlist (Electronic Frontier Foundation, CC BY 3.0 US, https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt), about 77.5 bits.</li>
+	<li><strong>Vault with decoy slot</strong>: Two fixed 64 KiB slots in random order, each sealed with its own salt and nonce and random padding inside the authenticated plaintext; an unused slot is random bytes. The real and decoy passwords are both set only at creation and must differ; opening tries both slots, and saving reseals the open slot while preserving the other slot's bytes. The decoy starts empty and is filled by the user — there is no fixed decoy content. New vault passwords under 16 characters are rejected, and a six-word passphrase generator is built in, drawing uniformly from the 7776-word EFF large wordlist (Electronic Frontier Foundation, CC BY 3.0 US, https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt), about 77.5 bits. A copy button appears only while the generated words are still exactly in both password fields; it uses the sensitive clipboard clear, and the warning beside it states that losing the words loses the vault.</li>
 	<li><strong>Identities and contacts (<code>3DNI1:</code>)</strong>: Portable X25519/Ed25519 identities whose private half stays inside the encrypted vault slot, plus contacts imported from their public identity string after comparing the full SHA-256 fingerprint over another channel (the add-contact dialog stays open until verification returns, so the fingerprint confirmation appears on the first attempt).</li>
 	<li><strong>Recipient messages (<code>3DNR1:</code>)</strong>: HPKE (DHKEM(X25519, HKDF-SHA256) + HKDF-SHA256 + ChaCha20-Poly1305) to a contact, signed inside the ciphertext by one of your identities; the header carries no recipient identifier. Decryption shows the sender as trusted only when the signature fingerprint matches a saved contact.</li>
 	<li><strong>Symmetric key messages (<code>3DNK1:</code>)</strong>: Encrypt text directly with a 32-byte key stored in the vault (HKDF-SHA256 + XChaCha20-Poly1305).</li>

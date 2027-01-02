@@ -27,7 +27,10 @@ class SettingsRepositoryTest {
         prefs = mockk<SharedPreferences>()
         every { prefs.edit() } returns editor
         every { prefs.getBoolean(SettingsRepository.KEY_BIOMETRIC_LOCK, false) } returns false
+        every { prefs.getString(SettingsRepository.KEY_APP_LANGUAGE, null) } returns null
         every { editor.putBoolean(any(), any()) } returns editor
+        every { editor.putString(any(), any()) } returns editor
+        every { editor.remove(any()) } returns editor
         every { editor.apply() } just Runs
     }
 
@@ -79,5 +82,29 @@ class SettingsRepositoryTest {
         verify { editor.putBoolean(SettingsRepository.KEY_BIOMETRIC_LOCK, true) }
         verify { editor.apply() }
         assertEquals(true, repo.biometricLockEnabled.value)
+    }
+
+    @Test
+    fun `appLanguage defaults to system and persists supported choices only`() {
+        every { prefs.getBoolean(SettingsRepository.KEY, true) } returns true
+        val repo = SettingsRepository(prefs)
+        assertEquals(null, repo.appLanguage.value)
+
+        repo.setAppLanguage("fr")
+        verify { editor.putString(SettingsRepository.KEY_APP_LANGUAGE, "fr") }
+        assertEquals("fr", repo.appLanguage.value)
+
+        repo.setAppLanguage("de")
+        verify { editor.remove(SettingsRepository.KEY_APP_LANGUAGE) }
+        assertEquals(null, repo.appLanguage.value)
+    }
+
+    @Test
+    fun `app language normalization accepts only ar fr en`() {
+        assertEquals("ar", AppLanguage.normalize(" AR "))
+        assertEquals("fr", AppLanguage.normalize("fr"))
+        assertEquals("en", AppLanguage.normalize("en"))
+        assertEquals(null, AppLanguage.normalize("de"))
+        assertEquals(null, AppLanguage.normalize(null))
     }
 }

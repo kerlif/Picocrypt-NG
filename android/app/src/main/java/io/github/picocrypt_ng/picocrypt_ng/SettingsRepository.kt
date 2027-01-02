@@ -38,10 +38,29 @@ class SettingsRepository @VisibleForTesting internal constructor(
         _biometricLockEnabled.value = enabled
     }
 
+    private val _appLanguage = MutableStateFlow(
+        AppLanguage.normalize(prefs.getString(KEY_APP_LANGUAGE, null)),
+    )
+    val appLanguage: StateFlow<String?> = _appLanguage.asStateFlow()
+
+    /** Null follows the system locale; otherwise ar, fr or en. */
+    fun setAppLanguage(tag: String?) {
+        val normalized = AppLanguage.normalize(tag)
+        val editor = prefs.edit()
+        if (normalized == null) {
+            editor.remove(KEY_APP_LANGUAGE)
+        } else {
+            editor.putString(KEY_APP_LANGUAGE, normalized)
+        }
+        editor.apply()
+        _appLanguage.value = normalized
+    }
+
     companion object {
         const val PREFS_NAME = "picocrypt_settings"
         const val KEY = "screenshot_protection_enabled"
         const val KEY_BIOMETRIC_LOCK = "biometric_lock_enabled"
+        const val KEY_APP_LANGUAGE = "app_language"
         private const val DEFAULT_SCREENSHOT_PROTECTION = true
 
         @Volatile

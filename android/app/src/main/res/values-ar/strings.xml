@@ -480,7 +480,7 @@
     <string name="spike_run">اختبر حماية المفتاح</string>
     <string name="spike_failed">ما كملش الاختبار. عاود المحاولة. وإن تكرر الفشل، خلّي كلمة سر الخزنة هي حمايتك الأساسية وصدّر نسخة مشفرة.</string>
     <string name="vault_generate_passphrase">ولّد عبارة من 6 كلمات</string>
-    <string name="vault_generated_hint">اكتب هذه العبارة في مكان آمن. هي كلمة سر خزنتك؛ لا يوجد استرجاع.</string>
+    <string name="vault_generated_hint">احفظ هذه الكلمات في مكان آمن، ويفضل دون اتصال. هي كلمة سر خزنتك: إن فقدتها فلن تُفتح الخزنة ولا يوجد استرجاع. يُمسح النسخ بعد نحو دقيقة قدر الإمكان؛ وقد تحتفظ به سجلات الحافظة أو مزامنتها.</string>
     <string name="vault_password_too_short">كلمة سر الخزنة يجب أن تكون 16 حرفًا على الأقل. ولّد عبارة من 6 كلمات أو اكتب أطول.</string>
     <string name="vault_import">استيراد</string>
     <string name="vault_import_hint">الصق تصدير خزنة مشفرًا (3DNE1 أو PCTX1) وأدخل كلمة سر التصدير. تندمج العناصر في الخانة المفتوحة حاليًا فقط.</string>
@@ -530,4 +530,14 @@
     <string name="vault_export_save_file">حفظ التصدير في ملف</string>
     <string name="vault_import_from_file">استيراد من ملف</string>
     <string name="vault_import_sender">بصمة المرسل</string>
+    <string name="app_guide_open">افتح دليل التطبيق</string>
+    <string name="app_guide_title">كيف يعمل 3DN Vault</string>
+    <string name="app_guide_body">يُشفّر 3DN Vault محليًا على هذا الهاتف. لا يوجد حساب ولا خادم ولا صلاحية إنترنت.\n\nالملفات: اختر ملفًا أو مجلدًا، ضع كلمة سر وملف مفتاح إن أردت، ثم شفّر. ولفتحه لاحقًا اختر الملف المشفر وأدخل كلمة السر أو ملف المفتاح نفسه. التعليقات في الوضع العادي بيانات وصفية مقروءة، فلا تضع فيها أسرارًا أبدًا.\n\nالنص: شفّر رسالة قصيرة بكلمة سر، أو بمفتاح من خزنتك، أو إلى جهة اتصال. رسالة جهة الاتصال موقعة بهويتك؛ وقارن دائمًا بصمة جهة الاتصال الجديدة عبر قناة أخرى قبل إضافتها.\n\nالخزنة: احفظ المفاتيح والهويات وجهات الاتصال خلف كلمة سر الخزنة. كلمتا السر الحقيقية والتمويهية الاختيارية تُضبطان عند إنشاء الخزنة فقط. قفل البصمة يحرس الواجهة فقط؛ ولا يفتح الخزنة أبدًا.\n\nالأمان: لا توجد إعادة تعيين لكلمة السر. إن فقدت كلمة سر الخزنة فلن تُفتح الخزنة. احفظ كلمات السر في مكان آمن، وصدّر نسخة احتياطية مشفرة من الخزنة بانتظام، واحفظ كلمة سر التصدير منفصلة. هوية هذا الجهاز لا تغادر الهاتف ولا تدخل في التصدير.</string>
+    <string name="settings_open">افتح الإعدادات</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_language">لغة التطبيق</string>
+    <string name="settings_language_system">لغة النظام</string>
+    <string name="settings_language_note">تغيير اللغة يعيد تشغيل الشاشة ويقفل النص والخزنة.</string>
+    <string name="vault_copy_generated_passphrase">انسخ الكلمات المولدة</string>
+    <string name="vault_generated_copied">نُسخت. احفظ الكلمات في مكان آمن الآن.</string>
 </resources>

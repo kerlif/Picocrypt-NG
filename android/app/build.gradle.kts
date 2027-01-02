@@ -53,7 +53,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.kerlif.picocrypt_text"
+        applicationId = "io.github.kerlif.mdnvault"
         minSdk = 26
         targetSdk = 36
         ndk {

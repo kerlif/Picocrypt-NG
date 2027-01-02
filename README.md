@@ -1,3 +1,9 @@
+# 3DN Vault
+
+3DN Vault is a fork of [Picocrypt NG](https://github.com/Picocrypt-NG/Picocrypt-NG), adding a text tab, an encrypted key vault with a decoy slot, identities and contacts. It is free software under the GNU General Public License v3.0 (see LICENSE); the original Picocrypt NG documentation follows below.
+
+---
+
 <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-windows.yml"><img src="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-windows.yml/badge.svg"></a>
 <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-windows-legacy.yml"><img src="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-windows-legacy.yml/badge.svg"></a>
 <a href="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-macos.yml"><img src="https://github.com/Picocrypt-NG/Picocrypt-NG/actions/workflows/build-macos.yml/badge.svg"></a>

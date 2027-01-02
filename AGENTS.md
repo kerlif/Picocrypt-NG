@@ -216,3 +216,18 @@ Run commands from `src/` unless noted.
   any authorized publication, inspect the exact outgoing commits and tree for
   secrets, private material, generated artifacts, and unrelated changes.
 - If a validation command cannot run, say exactly which command was skipped and why.
+
+## README Maintenance (standing rule until first stable release)
+- At every successful update (merged/pushed change with a successful build)
+  until the project is complete and the first stable release is published,
+  update `README.md` in the same round: features, technical details, limits,
+  and download/verification instructions must match the shipped behavior.
+- Keep the README's original structure and appearance and the 3DN Vault
+  identity (logo, name, package). Refresh the app screenshots in `images/`
+  from the actual current app whenever the UI or identity changes; never use
+  mockups or inherited upstream screenshots as if they were this app, and
+  never publish a screenshot containing secrets, personal file names, or
+  error states. Text/Vault screenshots are forbidden by design
+  (FLAG_SECURE) — do not work around that for documentation.
+- State plainly what is not yet done (no stable release, signing fingerprint
+  unpublished, formats not independently audited) until each item is true.

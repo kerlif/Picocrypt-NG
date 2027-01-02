@@ -18,7 +18,12 @@ no `INTERNET` permission.
 digit (`m` is `3` rotated 180°).
 
 <br>
-<p align="center"><img align="center" src="/images/screenshot.png" width="318" alt="File encryption screen inherited from Picocrypt NG"></p>
+<p align="center">
+  <img align="center" src="/images/screenshot-files.svg" width="260" alt="3DN Vault Files tab on Android">
+  <img align="center" src="/images/screenshot-text.svg" width="260" alt="3DN Vault Text tab on Android">
+</p>
+
+<p align="center"><em>Screenshots from the actual Android app: the Files and Text tabs. The Vault tab cannot be screenshotted — screenshots are always forbidden there by design.</em></p>
 
 <!--  DO NOT REMOVE (but you can add more lines)  -->
 # History

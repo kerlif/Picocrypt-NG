@@ -26,13 +26,14 @@ object AppLock {
     // picker still locks.
     @Volatile
     private var pickerExpected = false
+    @Volatile private var pickerExpectedAtMs = 0L
 
     fun expectPicker() {
-        pickerExpected = true
+        pickerExpected = true; pickerExpectedAtMs = System.currentTimeMillis()
     }
 
     /** True when this stop is the picker opening, not backgrounding. */
-    fun pickerInFlight(): Boolean = pickerExpected
+    fun pickerInFlight(): Boolean = pickerExpected && System.currentTimeMillis() - pickerExpectedAtMs < 60_000
 
     fun consumePickerReturn() {
         pickerExpected = false

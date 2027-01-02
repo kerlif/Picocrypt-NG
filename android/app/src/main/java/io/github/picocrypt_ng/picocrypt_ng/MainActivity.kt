@@ -132,6 +132,26 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 val lockLifecycleOwner = LocalLifecycleOwner.current
+                val vaultViewModel: VaultViewModel = viewModel()
+                val textViewModel: TextViewModel = viewModel()
+                // P0-2: single activity-level lock owner, any tab.
+                DisposableEffect(lockLifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_STOP && !AppLock.pickerInFlight()) {
+                            vaultViewModel.lock(); textViewModel.lock()
+                        }
+                    }
+                    lockLifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lockLifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        kotlinx.coroutines.delay(10_000)
+                        val now = System.currentTimeMillis()
+                        if (now - vaultViewModel.lastActivityMs > 120_000) vaultViewModel.lock()
+                        if (now - textViewModel.lastActivityMs > 120_000) textViewModel.lock()
+                    }
+                }
                 DisposableEffect(lockLifecycleOwner, biometricEnabled) {
                     val observer = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_START) {

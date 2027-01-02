@@ -18,10 +18,16 @@ no `INTERNET` permission.
 digit (`m` is `3` rotated 180°).
 
 <br>
-<p align="center">
-  <img align="center" src="/images/screenshot-files.svg" width="260" alt="3DN Vault Files tab on Android">
-  <img align="center" src="/images/screenshot-text.svg" width="260" alt="3DN Vault Text tab on Android">
-</p>
+<table align="center">
+  <tr>
+    <td align="center" width="50%"><img src="/images/screenshot-files.svg" width="100%" alt="3DN Vault Files tab on Android"></td>
+    <td align="center" width="50%"><img src="/images/screenshot-text.svg" width="100%" alt="3DN Vault Text tab on Android"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Files</strong></td>
+    <td align="center"><strong>Text</strong></td>
+  </tr>
+</table>
 
 <p align="center"><em>Screenshots from the actual Android app: the Files and Text tabs. The Vault tab cannot be screenshotted — screenshots are always forbidden there by design.</em></p>
 

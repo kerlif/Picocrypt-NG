@@ -27,7 +27,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -199,6 +201,12 @@ class MainActivity : ComponentActivity() {
                     // Centered 3DN logo, generous empty space, and a
                     // small pill button below: a normal tap opens the
                     // system fingerprint prompt. No hold, no full width.
+                    // Background follows the system light/dark theme
+                    // (the window default stayed white in dark mode).
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -223,6 +231,7 @@ class MainActivity : ComponentActivity() {
                             Text(stringResource(R.string.biometric_unlock))
                         }
                         }
+                    }
                     }
                     return@PicocryptNGTheme
                 }

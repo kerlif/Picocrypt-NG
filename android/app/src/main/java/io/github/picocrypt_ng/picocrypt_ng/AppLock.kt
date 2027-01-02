@@ -1,6 +1,7 @@
 package io.github.picocrypt_ng.picocrypt_ng
 
 import android.content.Context
+import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
@@ -39,16 +40,25 @@ object AppLock {
         pickerExpected = false
     }
 
-    /** True only where the prompt exists and a biometric is enrolled. */
+    /**
+     * True where the prompt can authenticate: an enrolled biometric, or
+     * (Android 10+) the device credential (PIN, pattern or password) as
+     * the fallback beside the fingerprint, as in Google Authenticator.
+     */
     fun canUse(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             @Suppress("DEPRECATION")
-            return context.getSystemService(BiometricManager::class.java)
+            val biometric = context.getSystemService(BiometricManager::class.java)
                 ?.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS
+            return biometric || deviceCredentialAvailable(context)
         }
         return context.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
     }
+
+    private fun deviceCredentialAvailable(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
 
     fun prompt(
         context: Context,
@@ -58,9 +68,17 @@ object AppLock {
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         val executor = context.mainExecutor
-        BiometricPrompt.Builder(context)
-            .setTitle(title)
-            .setNegativeButton(cancelLabel, executor) { _, _ -> }
+        val builder = BiometricPrompt.Builder(context).setTitle(title)
+        if (deviceCredentialAvailable(context)) {
+            // PIN/pattern/password alternative beside the fingerprint.
+            // The framework forbids a negative button in this mode: the
+            // system prompt shows its own credential entry and cancel.
+            @Suppress("DEPRECATION")
+            builder.setDeviceCredentialAllowed(true)
+        } else {
+            builder.setNegativeButton(cancelLabel, executor) { _, _ -> }
+        }
+        builder
             .build()
             .authenticate(
                 CancellationSignal(),

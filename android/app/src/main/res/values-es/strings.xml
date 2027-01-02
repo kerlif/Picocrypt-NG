@@ -499,7 +499,7 @@
     <string name="text_sender_untrusted">Valid signature, untrusted sender. This identity is not in your contacts.</string>
     <string name="text_need_vault">Unlock the vault and add an identity and a contact first.</string>
     <string name="vault_export_device_notice">Device-bound keys are excluded from every export; they never leave this device.</string>
-    <string name="vault_export_words_hint">Backup password: at least 6 random words. Or export signed to a contact below.</string>
+    <string name="vault_export_words_hint">Backup password: at least 6 random words, each at least 3 letters, at least 32 characters in total. A generated 6-word passphrase fits. Or export signed to a contact below.</string>
     <string name="vault_export_to_contact">Export to</string>
     <string name="vault_export_save_file">Save export to file</string>
     <string name="vault_import_from_file">Import from file</string>

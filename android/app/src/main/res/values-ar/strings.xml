@@ -525,7 +525,7 @@
     <string name="text_sender_untrusted">توقيع صالح، مرسل غير موثوق. هذه الهوية ليست في جهات اتصالك.</string>
     <string name="text_need_vault">افتح الخزنة وأضف هوية وجهة اتصال أولًا.</string>
     <string name="vault_export_device_notice">المفاتيح المرتبطة بالجهاز مستثناة من كل تصدير؛ لا تغادر هذا الجهاز أبدًا.</string>
-    <string name="vault_export_words_hint">كلمة سر النسخ الاحتياطي: 6 كلمات عشوائية على الأقل. أو صدّر موقّعًا إلى جهة اتصال أسفله.</string>
+    <string name="vault_export_words_hint">كلمة سر النسخ الاحتياطي: 6 كلمات عشوائية على الأقل، كل كلمة 3 أحرف على الأقل، و32 حرفًا في المجموع على الأقل. عبارة مولّدة من 6 كلمات تناسب. أو صدّر موقّعًا إلى جهة اتصال أسفله.</string>
     <string name="vault_export_to_contact">تصدير إلى</string>
     <string name="vault_export_save_file">حفظ التصدير في ملف</string>
     <string name="vault_import_from_file">استيراد من ملف</string>

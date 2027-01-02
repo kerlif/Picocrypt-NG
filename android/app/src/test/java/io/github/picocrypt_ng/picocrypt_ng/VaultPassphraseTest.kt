@@ -22,6 +22,14 @@ class VaultPassphraseTest {
     }
 
     @Test
+    fun `draw pool has no hyphenated words`() {
+        // Regression: hyphenated EFF entries (drop-down, felt-tip)
+        // joined with "-" made six words split into seven tokens.
+        assertEquals(7772, VaultPassphrase.DRAW_WORDS.size)
+        assertTrue(VaultPassphrase.DRAW_WORDS.none { '-' in it })
+    }
+
+    @Test
     fun `generated passphrase is six listed words and acceptable`() {
         repeat(50) {
             val phrase = VaultPassphrase.generate()

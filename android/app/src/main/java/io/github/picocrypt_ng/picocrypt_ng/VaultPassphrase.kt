@@ -24,6 +24,15 @@ object VaultPassphrase {
 
     internal val WORDS: List<String> get() = VaultWordlist.WORDS
 
+    /**
+     * Draw pool: the EFF list stays verbatim at 7776 words, but its
+     * four hyphenated entries (drop-down, felt-tip, t-shirt, yo-yo)
+     * are never drawn -- joined with "-" they would make the phrase
+     * ambiguous (six words reading as seven tokens). Entropy cost
+     * is negligible: 6 * log2(7772) ~= 77.49 bits.
+     */
+    internal val DRAW_WORDS: List<String> = VaultWordlist.WORDS.filterNot { '-' in it }
+
     fun isAcceptable(password: String): Boolean = password.length >= MIN_LENGTH
 
     /**
@@ -50,7 +59,7 @@ object VaultPassphrase {
         // always clears the export floor above.
         while (true) {
             val phrase =
-                (1..WORD_COUNT).joinToString("-") { WORDS[random.nextInt(WORDS.size)] }
+                (1..WORD_COUNT).joinToString("-") { DRAW_WORDS[random.nextInt(DRAW_WORDS.size)] }
             if (isAcceptableExportPassword(phrase)) return phrase
         }
     }

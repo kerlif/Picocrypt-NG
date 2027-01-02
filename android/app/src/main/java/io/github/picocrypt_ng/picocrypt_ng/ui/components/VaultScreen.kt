@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -526,7 +527,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         label = { Text(stringResource(R.string.vault_export_label)) },
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         readOnly = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 4,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 120.dp),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(
@@ -581,6 +585,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         onValueChange = { contactPublic = it },
                         label = { Text(stringResource(R.string.identity_copy_public)) },
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                        maxLines = 4,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 120.dp),
                     )
                     OutlinedTextField(
                         value = contactName,
@@ -711,11 +719,18 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.vault_import_hint))
+                    // Cap the paste field height with internal scrolling:
+                    // a long export code must not push the password field
+                    // off screen and hide why the import fails.
                     OutlinedTextField(
                         value = importText,
                         onValueChange = { importText = it },
                         label = { Text(stringResource(R.string.vault_import_text)) },
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                        maxLines = 4,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 120.dp),
                     )
                     OutlinedButton(
                         onClick = {

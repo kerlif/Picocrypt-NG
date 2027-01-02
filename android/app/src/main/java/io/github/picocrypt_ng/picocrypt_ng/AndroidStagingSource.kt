@@ -60,6 +60,11 @@ internal interface StagingAsset {
     fun recheckDescriptor(): DescriptorTruth? = null
 }
 
+/** Adopt larger regular-file fstat as declared size everywhere (record/copy/reconcile), not only in copy bound. */
+internal fun adoptedDeclaredSize(declared: Long?, truth: DescriptorTruth?, assetLength: Long?): Long? =
+    if (declared != null && assetLength == null && truth != null && truth.regular &&
+        truth.offset == 0L && truth.size > declared) truth.size else declared
+
 internal fun validateDescriptorAfterCopy(before: DescriptorTruth, after: DescriptorTruth?, actual: Long) {
     if (after == null || after.size != before.size || after.size != actual ||
         after.modifiedSeconds != before.modifiedSeconds || !after.regular || after.offset != 0L
@@ -205,7 +210,7 @@ internal class AndroidStagingSource(private val context: Context) {
             length
         }
         signal.throwIfCanceled()
-        return StagingSourceEntry(null, null, false, false, size)
+        return reconciledSize(uri, StagingSourceEntry(null, null, false, false, size))
     }
 
     private val projection = arrayOf(
@@ -245,6 +250,32 @@ internal class AndroidStagingSource(private val context: Context) {
             if (document && entry.documentId != DocumentsContract.getDocumentId(uri)) throw IOException("Document identity changed")
             if (it.moveToNext()) throw IOException("Ambiguous source metadata")
             it.requireComplete()
+            entry
+        }.let { if (includeSize) reconciledSize(uri, it) else it }
+    }
+
+    // Probe descriptor truth before any size is recorded with the native
+    // selection: its fingerprint writer rejects bytes beyond the recorded
+    // declared size, so adopting fstat only inside the copy bound still
+    // failed fresh files (obfuscated bridge failure) after SIZE_CONFLICT.
+    private fun reconciledSize(uri: Uri, entry: StagingSourceEntry): StagingSourceEntry {
+        val declared = entry.size ?: return entry
+        if (entry.directory || entry.virtual || !entry.regular) return entry
+        return try {
+            val descriptor = resolver.openAssetFileDescriptor(uri, "r", signal) ?: return entry
+            descriptor.use {
+                signal.throwIfCanceled()
+                val info = Os.fstat(it.fileDescriptor)
+                val truth = DescriptorTruth(info.st_size, OsConstants.S_ISREG(info.st_mode), it.startOffset, info.st_mtime)
+                val assetLength = it.declaredLength.takeUnless { len -> len == AssetFileDescriptor.UNKNOWN_LENGTH }
+                val adopted = adoptedDeclaredSize(declared, truth, assetLength)
+                if (adopted != declared) {
+                    DiagnosticLog.log("SIZE_ADOPT", "declared=$declared fstat=${truth.size}")
+                    entry.copy(size = adopted)
+                } else entry
+            }
+        } catch (_: Exception) {
+            signal.throwIfCanceled()
             entry
         }
     }
@@ -287,7 +318,7 @@ internal class AndroidStagingSource(private val context: Context) {
                 signal.throwIfCanceled()
                 val entry = it.sourceEntry(true)
                 if (entry.documentId.isNullOrEmpty()) throw IOException("Document identity missing")
-                visit(entry)
+                visit(reconciledSize(documentUri(tree, entry.documentId), entry))
             }
             // A cloud provider may return cached rows while it loads the rest.
             // The number of missing rows is unknown, so there is no plan to approve.

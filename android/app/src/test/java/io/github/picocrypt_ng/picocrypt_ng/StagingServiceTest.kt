@@ -212,6 +212,18 @@ class StagingServiceTest {
     }
 
     @Test
+    fun `adopted declared size feeds every size check site`() {
+        val truth = DescriptorTruth(72120864, true, 0, 1)
+        // Device log: provider 17,170,432, fstat 72,120,864, assetLength -1.
+        assertEquals(72120864L, adoptedDeclaredSize(17170432, truth, null))
+        assertEquals(17170432L, adoptedDeclaredSize(17170432, truth.copy(regular = false), null))
+        assertEquals(17170432L, adoptedDeclaredSize(17170432, truth.copy(offset = 10), null))
+        assertEquals(17170432L, adoptedDeclaredSize(17170432, truth, 17170432))
+        assertEquals(72120864L, adoptedDeclaredSize(72120864, truth, null))
+        assertEquals(null, adoptedDeclaredSize(null, truth, null))
+    }
+
+    @Test
     fun `growing file fails descriptor recheck and updated provider size reconciles`() {
         val before = DescriptorTruth(11290905, true, 0, 100)
         validateDescriptorAfterCopy(before, before, 11290905)

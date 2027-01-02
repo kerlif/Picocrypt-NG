@@ -281,7 +281,23 @@ internal class AndroidStagingSource(private val context: Context) {
         }
         try {
             signal.throwIfCanceled()
-            val mode = Os.fstat(descriptor.fileDescriptor).st_mode
+            val info = Os.fstat(descriptor.fileDescriptor)
+            val mode = info.st_mode
+            // Proof step only: record descriptor ground truth beside the
+            // provider-declared size already logged as SOURCE_READ. This
+            // changes no copy logic; it decides whether an fstat-based fix
+            // is justified for freshly written documents.
+            val descriptorType = when {
+                OsConstants.S_ISREG(mode) -> "regular"
+                OsConstants.S_ISFIFO(mode) -> "fifo"
+                OsConstants.S_ISSOCK(mode) -> "socket"
+                else -> "other"
+            }
+            DiagnosticLog.log(
+                "FSTAT",
+                "size=${info.st_size} type=$descriptorType offset=${descriptor.startOffset} " +
+                    "assetLength=${descriptor.declaredLength}",
+            )
             val nonblocking = OsConstants.S_ISFIFO(mode) || OsConstants.S_ISSOCK(mode)
             if (nonblocking) {
                 // Keep the borrowed number alive across the native call. Closing

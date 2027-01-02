@@ -494,13 +494,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
         fun decodeEntries(text: String): List<VaultEntry> = VaultSchema.decode(text).entries
 
-        // Plausible ordinary content for the decoy slot, so opening it
-        // looks like a normal small vault rather than an empty shell.
-        fun decoyEntries(): List<VaultEntry> = listOf(
-            VaultEntry("Wi-Fi home", "home-network-2026"),
-            VaultEntry("Email recovery", "blue-river-42"),
-            VaultEntry("Shopping account", "market-list-7"),
-        )
+        // P0-4: decoy starts empty; user fills it. No fixed content.
+        fun decoyEntries(): List<VaultEntry> = emptyList()
     }
 }
 

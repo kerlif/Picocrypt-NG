@@ -9,4 +9,5 @@ class P0FixTest {
   val d = VaultSchema.decode(VaultViewModel.contactExportPayload(c,setOf(0)))
   assertEquals(listOf("a"), d.entries.map{it.name}); assertTrue(d.identities.isEmpty()); assertTrue(d.contacts.isEmpty())
  }
+ @Test fun decoyHasNoFixedContent(){ assertTrue(VaultViewModel.decoyEntries().isEmpty()) }
 }

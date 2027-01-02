@@ -1,11 +1,11 @@
 package io.github.picocrypt_ng.picocrypt_ng.ui.components
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
-import android.os.Build
-import android.os.PersistableBundle
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,16 +32,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.picocrypt_ng.picocrypt_ng.AppLock
+import io.github.picocrypt_ng.picocrypt_ng.ClipboardClearer
 import io.github.picocrypt_ng.picocrypt_ng.R
 import io.github.picocrypt_ng.picocrypt_ng.DeviceIdentity
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.picocrypt_ng.picocrypt_ng.TextVaultBridge
 import io.github.picocrypt_ng.picocrypt_ng.VaultPassphrase
@@ -49,6 +55,9 @@ import org.json.JSONObject
 import kotlinx.coroutines.delay
 
 private const val IDLE_LOCK_MS = 2 * 60 * 1000L
+
+// An export is small text; refuse oversized import files outright.
+private const val MAX_IMPORT_FILE_BYTES = 4 * 1024 * 1024
 
 /**
  * Vault tab. Creation sets both passwords at once (real, plus optional
@@ -77,6 +86,60 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     var contactPublic by remember { mutableStateOf("") }
     var contactFingerprint by remember { mutableStateOf("") }
     var contactSuggestedName by remember { mutableStateOf("") }
+    var exportFileError by remember { mutableStateOf(false) }
+    var importFileError by remember { mutableStateOf(false) }
+    val screenScope = rememberCoroutineScope()
+
+    // Save the encrypted export to a user-chosen file (SAF). The text
+    // is read from the ViewModel in the callback, not captured here:
+    // it survives recreation while the picker is open, and an empty
+    // value means the vault locked meanwhile, so nothing is written.
+    val exportSaveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val text = viewModel.state.value.exportText
+            if (text.isEmpty()) {
+                exportFileError = true
+            } else {
+                screenScope.launch {
+                    val saved = withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.contentResolver.openOutputStream(uri, "wt")?.use {
+                                it.write(text.toByteArray(Charsets.UTF_8))
+                            } ?: throw IllegalStateException("no output stream")
+                        }.isSuccess
+                    }
+                    if (saved) {
+                        exportFileError = false
+                        viewModel.clearExport()
+                    } else {
+                        exportFileError = true
+                    }
+                }
+            }
+        }
+    }
+
+    // Load an export file into the import field; the password and
+    // preview/confirm flow below stay exactly as for pasted text.
+    val importFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            screenScope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching { readBoundedText(context, uri) }.getOrNull()
+                }
+                if (text.isNullOrBlank()) {
+                    importFileError = true
+                } else {
+                    importFileError = false
+                    importText = text.trim()
+                }
+            }
+        }
+    }
 
     // FLAG_SECURE for this tab is owned centrally by MainActivity's
     // pager-level decision; this screen must not add or clear it.
@@ -85,7 +148,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
+            if (event == Lifecycle.Event.ON_STOP && !AppLock.pickerInFlight()) {
                 viewModel.lock()
             }
         }
@@ -122,6 +185,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     onValueChange = { password = it },
                     label = { Text(stringResource(R.string.vault_password_label)) },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
                     singleLine = true,
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
@@ -131,6 +198,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     onValueChange = { confirmation = it },
                     label = { Text(stringResource(R.string.vault_confirm_label)) },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
                     singleLine = true,
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
@@ -159,6 +230,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     onValueChange = { decoyPassword = it },
                     label = { Text(stringResource(R.string.vault_decoy_label)) },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
                     singleLine = true,
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
@@ -187,6 +262,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     onValueChange = { password = it },
                     label = { Text(stringResource(R.string.vault_password_label)) },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
                     singleLine = true,
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
@@ -232,6 +311,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     onValueChange = { entrySecret = it },
                     label = { Text(stringResource(R.string.vault_entry_secret)) },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
                     singleLine = true,
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
@@ -277,7 +360,13 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(
-                            onClick = { copySensitive(context, deviceInfo.publicIdentity) },
+                            onClick = {
+                                ClipboardClearer.copySensitive(
+                                    context,
+                                    context.getString(R.string.identity_copy_public),
+                                    deviceInfo.publicIdentity,
+                                )
+                            },
                         ) { Text(stringResource(R.string.identity_copy_public)) }
                         OutlinedButton(
                             onClick = {
@@ -361,7 +450,13 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         }
                         Text(stringResource(R.string.identity_fingerprint) + ": " + identity.fingerprint)
                         OutlinedButton(
-                            onClick = { copySensitive(context, identity.publicIdentity) },
+                            onClick = {
+                                ClipboardClearer.copySensitive(
+                                    context,
+                                    context.getString(R.string.identity_copy_public),
+                                    identity.publicIdentity,
+                                )
+                            },
                             enabled = identity.publicIdentity.isNotEmpty(),
                         ) { Text(stringResource(R.string.identity_copy_public)) }
                     }
@@ -427,19 +522,39 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         value = state.exportText,
                         onValueChange = {},
                         label = { Text(stringResource(R.string.vault_export_label)) },
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         readOnly = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(
                             onClick = {
-                                copySensitive(context, state.exportText)
+                                ClipboardClearer.copySensitive(
+                                    context,
+                                    context.getString(R.string.vault_export_label),
+                                    state.exportText,
+                                )
                                 viewModel.clearExport()
                             },
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(stringResource(R.string.text_copy))
                         }
+                        OutlinedButton(
+                            onClick = {
+                                exportFileError = false
+                                // Picker stops this activity; exempt it
+                                // from the background lock (60 s window).
+                                AppLock.expectPicker()
+                                exportSaveLauncher.launch(state.exportFileName)
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.vault_export_save_file))
+                        }
+                    }
+                    if (exportFileError) {
+                        Text(stringResource(R.string.error_operation_failed))
                     }
                 }
             }
@@ -463,6 +578,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         value = contactPublic,
                         onValueChange = { contactPublic = it },
                         label = { Text(stringResource(R.string.identity_copy_public)) },
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     )
                     OutlinedTextField(
                         value = contactName,
@@ -557,6 +673,10 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                     onValueChange = { exportPassword = it },
                     label = { Text(stringResource(R.string.vault_export_password)) },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
                     singleLine = true,
                 )
                 }
@@ -568,7 +688,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         exportPassword = ""
                         showExport = false
                     },
-                    enabled = exportPassword.isNotEmpty(),
+                    enabled = VaultPassphrase.isAcceptableExportPassword(exportPassword),
                 ) {
                     Text(stringResource(R.string.text_ok))
                 }
@@ -593,12 +713,30 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                         value = importText,
                         onValueChange = { importText = it },
                         label = { Text(stringResource(R.string.vault_import_text)) },
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     )
+                    OutlinedButton(
+                        onClick = {
+                            importFileError = false
+                            AppLock.expectPicker()
+                            importFileLauncher.launch(arrayOf("*/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.vault_import_from_file))
+                    }
+                    if (importFileError) {
+                        Text(stringResource(R.string.error_operation_failed))
+                    }
                     OutlinedTextField(
                         value = importPassword,
                         onValueChange = { importPassword = it },
                         label = { Text(stringResource(R.string.vault_export_password)) },
                         visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            autoCorrectEnabled = false,
+                        ),
                         singleLine = true,
                     )
                 }
@@ -666,13 +804,25 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
     }
 }
 
-private fun copySensitive(context: Context, text: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clip = ClipData.newPlainText("vault export", text)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        clip.description.extras = PersistableBundle().apply {
-            putBoolean("android.content.extra.IS_SENSITIVE", true)
+/**
+ * Reads a picked import file as UTF-8 text, refusing anything over
+ * [MAX_IMPORT_FILE_BYTES] instead of loading it whole. Returns null
+ * on any failure or oversize; the caller shows a generic error and
+ * leaves the pasted-text path available.
+ */
+private fun readBoundedText(context: Context, uri: Uri): String? {
+    val input = context.contentResolver.openInputStream(uri) ?: return null
+    input.use {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val read = it.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_IMPORT_FILE_BYTES) return null
+            out.write(buffer, 0, read)
         }
+        return out.toString(Charsets.UTF_8.name())
     }
-    clipboard.setPrimaryClip(clip)
 }

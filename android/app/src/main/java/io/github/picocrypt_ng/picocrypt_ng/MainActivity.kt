@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.AdvancedCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.CommentsCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.DecryptOptionsCard
-import io.github.picocrypt_ng.picocrypt_ng.ui.components.DiagnosticLogCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.DecryptionInfoCard
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.ErrorDialog
 import io.github.picocrypt_ng.picocrypt_ng.ui.components.FileCard
@@ -413,7 +412,6 @@ fun MainLayout() {
                 onBiometricChange = settingsRepository::setBiometricLockEnabled,
             )
         }
-        add { DiagnosticLogCard() }
         if (isCommentsCardVisible) add { CommentsCard(mainViewModel) }
         if (isDecryptionInfoCardVisible) add { DecryptionInfoCard(mainViewModel) }
         if (isPasswordCardVisible) add { PasswordCard(mainViewModel) }

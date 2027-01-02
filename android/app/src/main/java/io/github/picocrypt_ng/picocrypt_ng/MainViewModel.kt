@@ -503,6 +503,26 @@ class MainViewModel(
         return true
     }
 
+    /**
+     * Drops one keyfile entry by internal path. Used when an armed
+     * vault file key expires or is cleared (P1-7) so the form does
+     * not keep a sentinel whose key no longer exists. Refused
+     * while a keyfile mutation is pending; the caller retries when
+     * the mutation settles.
+     */
+    @Synchronized
+    internal fun removeKeyfileEntry(internalPath: String): Boolean {
+        val current = _formState.value
+        if (current.keyfileMutationPending) return false
+        if (current.keyfileFilenames.none { it.internalPath == internalPath }) return false
+        _formState.value = current.copy(
+            keyfileFilenames = current.keyfileFilenames.filter {
+                it.internalPath != internalPath
+            },
+        )
+        return true
+    }
+
     @Synchronized
     internal fun takeLegacyDecryptOperation(expected: FormData): FormData? {
         val current = _formState.value

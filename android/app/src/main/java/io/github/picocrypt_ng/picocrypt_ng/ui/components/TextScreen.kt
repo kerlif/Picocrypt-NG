@@ -1,12 +1,10 @@
 package io.github.picocrypt_ng.picocrypt_ng.ui.components
 
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,25 +28,24 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.picocrypt_ng.picocrypt_ng.ClipboardClearer
 import io.github.picocrypt_ng.picocrypt_ng.R
 import io.github.picocrypt_ng.picocrypt_ng.TextViewModel
 import io.github.picocrypt_ng.picocrypt_ng.VaultViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private const val IDLE_LOCK_MS = 2 * 60 * 1000L
-private const val CLIPBOARD_CLEAR_MS = 60 * 1000L
 
 /**
  * Text tab, layout B: input area above, separate output area below.
@@ -62,7 +59,6 @@ fun TextScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var confirmation by remember { mutableStateOf("") }
     val vaultState by vaultViewModel.state.collectAsState()
     var showVaultPicker by remember { mutableStateOf(false) }
@@ -105,6 +101,10 @@ fun TextScreen(
             onValueChange = viewModel::onPasswordChange,
             label = { Text(stringResource(R.string.text_password_label)) },
             visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                autoCorrectEnabled = false,
+            ),
             singleLine = true,
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth(),
@@ -123,6 +123,7 @@ fun TextScreen(
             value = state.input,
             onValueChange = viewModel::onInputChange,
             label = { Text(stringResource(R.string.text_input_label)) },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             enabled = !state.busy,
             modifier = Modifier
                 .fillMaxWidth()
@@ -195,6 +196,7 @@ fun TextScreen(
             value = state.output,
             onValueChange = {},
             label = { Text(stringResource(R.string.text_output_label)) },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             readOnly = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -207,11 +209,13 @@ fun TextScreen(
         ) {
             OutlinedButton(
                 onClick = {
-                    copySensitive(context, state.output)
-                    scope.launch {
-                        delay(CLIPBOARD_CLEAR_MS)
-                        clearClipboardIfUnchanged(context, state.output)
-                    }
+                    // Clear timer is application-scoped (ClipboardClearer),
+                    // so leaving this tab does not cancel it.
+                    ClipboardClearer.copySensitive(
+                        context,
+                        context.getString(R.string.text_clipboard_label),
+                        state.output,
+                    )
                 },
                 enabled = !state.busy && state.output.isNotEmpty(),
                 modifier = Modifier.weight(1f),
@@ -326,6 +330,10 @@ fun TextScreen(
                     onValueChange = { confirmation = it },
                     label = { Text(stringResource(R.string.text_password_label)) },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
                     singleLine = true,
                 )
             },
@@ -355,31 +363,6 @@ fun TextScreen(
                 }
             },
         )
-    }
-}
-
-private fun copySensitive(context: Context, text: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clip = ClipData.newPlainText(context.getString(R.string.text_clipboard_label), text)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        clip.description.extras = PersistableBundle().apply {
-            putBoolean("android.content.extra.IS_SENSITIVE", true)
-        }
-    }
-    clipboard.setPrimaryClip(clip)
-}
-
-private fun clearClipboardIfUnchanged(context: Context, expected: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val current = clipboard.primaryClip
-        ?.takeIf { it.itemCount > 0 }
-        ?.getItemAt(0)?.text?.toString()
-    if (current == expected) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            clipboard.clearPrimaryClip()
-        } else {
-            clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
-        }
     }
 }
 

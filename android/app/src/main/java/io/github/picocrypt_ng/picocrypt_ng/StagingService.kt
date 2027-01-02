@@ -527,7 +527,6 @@ object StagingService {
             try {
                 val observation = rows[parentId to id] ?: throw IOException("Source selection changed")
                 if (observation.reconciled || !observation.metadata.matchesAfterCopy(metadata, observation.copiedSize)) {
-                    DiagnosticLog.log("STAGING_METADATA_CHANGED", "reconciled=${observation.reconciled} copied=${observation.copiedSize}")
                     throw IOException("Source selection changed")
                 }
                 observation.reconciled = true

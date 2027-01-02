@@ -1,6 +1,12 @@
 package io.github.picocrypt_ng.picocrypt_ng
 
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -16,14 +22,51 @@ import mobile.Mobile
 object TextVaultBridge {
     private val mutex = Mutex()
 
-    /** Arms the one-shot in-memory vault file key; wipes [key]. */
+    // P1-7: an armed vault file key expires on its own. The tracker
+    // decides due/stale; this scheduler only fires the clear. The
+    // state flow lets the keyfile UI drop its sentinel entry when
+    // the key expires or is cleared, instead of showing a phantom.
+    private val armTracker = VaultKeyfileArmTracker()
+    private val armScheduler = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "vault-keyfile-arm").apply { isDaemon = true }
+    }
+    @Volatile private var armExpiry: ScheduledFuture<*>? = null
+    private val _vaultKeyfileArmed = MutableStateFlow(false)
+    val vaultKeyfileArmed: StateFlow<Boolean> = _vaultKeyfileArmed.asStateFlow()
+
+    /**
+     * Arms the one-shot in-memory vault file key; wipes [key]. A
+     * successful arm expires after
+     * [VaultKeyfileArmTracker.ARM_TIMEOUT_MS] unless cleared first
+     * (vault lock and manual keyfile clear both clear it).
+     */
     fun setVaultKeyfile(key: ByteArray): Boolean = try {
-        Mobile.setVaultKeyfile(key)
+        val armed = Mobile.setVaultKeyfile(key)
+        if (armed) {
+            val generation = armTracker.arm(System.currentTimeMillis())
+            _vaultKeyfileArmed.value = true
+            armExpiry?.cancel(false)
+            armExpiry = armScheduler.schedule(
+                {
+                    if (armTracker.expireIfDue(System.currentTimeMillis(), generation)) {
+                        _vaultKeyfileArmed.value = false
+                        Mobile.clearVaultKeyfile()
+                    }
+                },
+                VaultKeyfileArmTracker.ARM_TIMEOUT_MS,
+                TimeUnit.MILLISECONDS,
+            )
+        }
+        armed
     } finally {
         key.fill(0)
     }
 
     fun clearVaultKeyfile() {
+        armTracker.clear()
+        armExpiry?.cancel(false)
+        armExpiry = null
+        _vaultKeyfileArmed.value = false
         Mobile.clearVaultKeyfile()
     }
 

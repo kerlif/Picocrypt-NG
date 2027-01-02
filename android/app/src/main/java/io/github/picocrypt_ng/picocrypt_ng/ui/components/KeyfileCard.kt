@@ -142,8 +142,21 @@ fun AddVaultKeyfile(viewModel: MainViewModel, enabled: Boolean = true) {
     val formData by viewModel.formState.collectAsState()
     val fileKeys = vaultState.entries.filter { it.isFileKey }
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    // P1-7: when the armed key expires or is cleared (incl. vault
+    // lock), drop the sentinel entry instead of leaving a phantom
+    // keyfile whose key no longer exists in the bridge.
+    val vaultKeyArmed by TextVaultBridge.vaultKeyfileArmed.collectAsState()
+    val sentinelPresent =
+        formData.keyfileFilenames.any { it.internalPath == VAULT_KEYFILE_SENTINEL }
+    androidx.compose.runtime.LaunchedEffect(
+        vaultKeyArmed, sentinelPresent, formData.keyfileMutationPending,
+    ) {
+        if (!vaultKeyArmed && sentinelPresent) {
+            viewModel.removeKeyfileEntry(VAULT_KEYFILE_SENTINEL)
+        }
+    }
     if (!vaultState.unlocked || fileKeys.isEmpty()) return
-    if (formData.keyfileFilenames.any { it.internalPath == VAULT_KEYFILE_SENTINEL }) return
+    if (sentinelPresent) return
     Button(
         onClick = { showPicker = true },
         modifier = Modifier.fillMaxWidth(),
@@ -167,6 +180,7 @@ fun AddVaultKeyfile(viewModel: MainViewModel, enabled: Boolean = true) {
                             val key = android.util.Base64.decode(
                                 entry.secret, android.util.Base64.NO_WRAP)
                             val armed = TextVaultBridge.setVaultKeyfile(key)
+                            if (armed) vaultViewModel.touchActivity()
                             viewModel.finishKeyfileMutation(
                                 selection, mutation,
                                 added = if (armed) KeyfileInfo(

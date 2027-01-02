@@ -91,6 +91,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         lastActivityMs = System.currentTimeMillis()
     }
 
+    /**
+     * Arming a vault file key for a Files operation is vault use:
+     * the idle lock and the armed-key expiry (both 120 s) then run
+     * from the arm, not from an earlier unlock.
+     */
+    fun touchActivity() = touch()
+
     fun refreshExists() {
         _state.update { it.copy(exists = store.exists()) }
     }
@@ -268,30 +275,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         persist(content.copy(contacts = content.contacts.filterIndexed { i, _ -> i != index }))
     }
 
-    /**
-     * Wraps one sensitive entry under an extra Argon2id password
-     * (3DNT1). The slot then holds only the wrapped form.
-     */
-    fun wrapEntry(index: Int, itemPassword: String) {
-        val entry = content.entries.getOrNull(index) ?: return
-        if (entry.wrapped || itemPassword.isEmpty() || _state.value.busy) return
-        runOperation {
-            val sealed = TextVaultBridge.sealText(itemPassword, entry.secret)
-            val updated = content.copy(entries = content.entries.mapIndexed { i, e ->
-                if (i == index) e.copy(secret = sealed, wrapped = true) else e
-            })
-            val encoded = VaultSchema.encode(updated)
-            val file = store.read() ?: throw IllegalStateException("no vault")
-            store.write(TextVaultBridge.saveVault(password, file, encoded))
-            content = updated
-            _state.update { it.copy(entries = updated.entries) }
-        }
-    }
+    // P1-5: wrapEntry was removed. It had no UI caller and no
+    // unwrap path, so a wrapped entry could never be read back;
+    // dead code around secrets is a liability, not a feature.
+    // The schema "wrapped" flag is kept so existing/imported
+    // entries still decode unchanged.
 
     /** Deletes the vault and every device-bound key; used on recreate. */
     fun deleteVault() {
         if (_state.value.busy) return
         runOperation {
+            TextVaultBridge.clearVaultKeyfile()
             store.deleteVault()
             device = null
             content = VaultSlotContent()
@@ -301,13 +295,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Password backup export (3DNE1 mode 2). The backup password must
-     * be at least 6 words; device-bound keys are never in the payload
-     * (the UI shows that notice before export).
+     * Password backup export (3DNE1 mode 2). The backup password
+     * must clear [VaultPassphrase.isAcceptableExportPassword]
+     * (at least 6 words, each at least 3 characters, at least 32
+     * characters total); device-bound keys are never in the
+     * payload (the UI shows that notice before export).
      */
     fun export(exportPassword: String) {
         if (_state.value.busy || !_state.value.unlocked) return
-        if (exportPassword.trim().split(Regex("[-\\s]+")).count { it.isNotEmpty() } < 6) {
+        if (!VaultPassphrase.isAcceptableExportPassword(exportPassword)) {
             _state.update { it.copy(showError = true) }
             return
         }

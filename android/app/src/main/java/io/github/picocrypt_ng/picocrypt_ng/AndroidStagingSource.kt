@@ -74,13 +74,10 @@ internal fun validateDescriptorAfterCopy(before: DescriptorTruth, after: Descrip
 internal fun InputStream.expectedLength(declaredSize: Long?): Long? {
     val length = (this as? StagingAsset)?.assetLength
     if (declaredSize != null && declaredSize < 0) throw IOException("Invalid declared size")
-    if (declaredSize != null && length != null && declaredSize != length) {
-        // A freshly written document can carry a stale, block-aligned size in
-        // provider metadata while the descriptor already reports the exact
-        // length. Trust the descriptor; the copy still verifies the byte
-        // count against it and re-checks metadata after copying.
-        DiagnosticLog.log("SIZE_CONFLICT", "declared=$declaredSize asset=$length")
-    }
+    // A freshly written document can carry a stale, block-aligned size in
+    // provider metadata while the descriptor already reports the exact
+    // length. Trust the descriptor; the copy still verifies the byte
+    // count against it and re-checks metadata after copying.
     if (length != null) return length
     val truth = (this as? StagingAsset)?.descriptorTruth
     // Fresh SAF documents can carry a stale block-aligned provider size
@@ -90,9 +87,6 @@ internal fun InputStream.expectedLength(declaredSize: Long?): Long? {
     if (truth != null && truth.regular && truth.offset == 0L && truth.size >= 0 &&
         (declaredSize == null || truth.size > declaredSize)
     ) {
-        if (declaredSize != null) {
-            DiagnosticLog.log("SIZE_CONFLICT", "declared=$declaredSize fstat=${truth.size}")
-        }
         return truth.size
     }
     return declaredSize
@@ -133,7 +127,6 @@ internal suspend fun AndroidStagingSource.copyDocument(
                 (declaredSize == null || truth.size > declaredSize) && expected == truth.size
             ) {
                 validateDescriptorAfterCopy(truth, (input as StagingAsset).recheckDescriptor(), actual)
-                DiagnosticLog.log("FSTAT_OK", "size=${truth.size} actual=$actual")
             }
         }
     } finally {
@@ -270,7 +263,6 @@ internal class AndroidStagingSource(private val context: Context) {
                 val assetLength = it.declaredLength.takeUnless { len -> len == AssetFileDescriptor.UNKNOWN_LENGTH }
                 val adopted = adoptedDeclaredSize(declared, truth, assetLength)
                 if (adopted != declared) {
-                    DiagnosticLog.log("SIZE_ADOPT", "declared=$declared fstat=${truth.size}")
                     entry.copy(size = adopted)
                 } else entry
             }
@@ -351,21 +343,6 @@ internal class AndroidStagingSource(private val context: Context) {
             signal.throwIfCanceled()
             val info = Os.fstat(descriptor.fileDescriptor)
             val mode = info.st_mode
-            // Proof step only: record descriptor ground truth beside the
-            // provider-declared size already logged as SOURCE_READ. This
-            // changes no copy logic; it decides whether an fstat-based fix
-            // is justified for freshly written documents.
-            val descriptorType = when {
-                OsConstants.S_ISREG(mode) -> "regular"
-                OsConstants.S_ISFIFO(mode) -> "fifo"
-                OsConstants.S_ISSOCK(mode) -> "socket"
-                else -> "other"
-            }
-            DiagnosticLog.log(
-                "FSTAT",
-                "size=${info.st_size} type=$descriptorType offset=${descriptor.startOffset} " +
-                    "assetLength=${descriptor.declaredLength}",
-            )
             val nonblocking = OsConstants.S_ISFIFO(mode) || OsConstants.S_ISSOCK(mode)
             if (nonblocking) {
                 // Keep the borrowed number alive across the native call. Closing

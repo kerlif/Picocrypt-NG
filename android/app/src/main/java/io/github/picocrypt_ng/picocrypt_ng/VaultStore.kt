@@ -8,6 +8,7 @@ import android.security.keystore.StrongBoxUnavailableException
 import android.util.AtomicFile
 import androidx.annotation.RequiresApi
 import java.io.File
+import java.io.FileOutputStream
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -32,10 +33,13 @@ import org.json.JSONObject
  * reveals nothing. Below API 31 the alias list is empty.
  *
  * A legacy v1 file (IV | ciphertext, no header) is upgraded on first
- * read: the original bytes are kept as vault.bin.bak, both key sets
- * are generated, and the v2 file replaces it through AtomicFile, so an
- * interrupted write leaves either the old or the new file, never a
- * torn one. A corrupt file raises and is never deleted here.
+ * read: the original bytes are kept as vault.bin.bak while both key
+ * sets are generated and the v2 file is written and synced in place.
+ * The backup is deleted only after the new file has been re-read and
+ * decrypted back to the same vault bytes; until then it is the
+ * AtomicFile recovery copy, so an interrupted or unverified upgrade
+ * restores the legacy file on the next read instead of leaving a torn
+ * or wrong one. A corrupt file raises and is never deleted here.
  */
 class VaultStore(context: Context) {
     private val file = File(context.filesDir, "vault.bin")
@@ -62,13 +66,7 @@ class VaultStore(context: Context) {
             upgrade(wrapped, plain)
             return plain
         }
-        val (headerLen, _) = parsed
-        val header = wrapped.copyOfRange(0, headerLen)
-        val iv = wrapped.copyOfRange(headerLen, headerLen + IV_LEN)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, iv))
-        cipher.updateAAD(header)
-        return cipher.doFinal(wrapped, headerLen + IV_LEN, wrapped.size - headerLen - IV_LEN)
+        return decryptV2(wrapped, parsed.first)
     }
 
     /** Writes preserving the existing header aliases when present. */
@@ -96,22 +94,65 @@ class VaultStore(context: Context) {
     }
 
     private fun upgrade(legacyWrapped: ByteArray, plain: ByteArray) {
-        if (!backup.exists()) {
-            val stream = AtomicFile(backup).startWrite()
-            try {
-                stream.write(legacyWrapped)
-                AtomicFile(backup).finishWrite(stream)
-            } catch (e: Exception) {
-                AtomicFile(backup).failWrite(stream)
-                throw e
-            }
+        // Always refresh the backup from the file just read, so the
+        // recovery copy is the current legacy vault, never a stale one.
+        val backupStream = AtomicFile(backup).startWrite()
+        try {
+            backupStream.write(legacyWrapped)
+            AtomicFile(backup).finishWrite(backupStream)
+        } catch (e: Exception) {
+            AtomicFile(backup).failWrite(backupStream)
+            throw e
         }
         deleteDeviceKeysExcept(emptySet())
         val aliases = generateSlotKeySets()
-        writeWithAliases(plain, aliases)
+        // Write in place instead of through AtomicFile(file): AtomicFile
+        // would delete vault.bin.bak in finishWrite, before the new file
+        // is verified. Keeping the backup during this write preserves
+        // AtomicFile recovery -- if the process dies here, the next
+        // readFully() restores the legacy file from the backup.
+        val wrapped = wrap(plain, aliases)
+        FileOutputStream(file).use { stream ->
+            stream.write(wrapped)
+            stream.flush()
+            stream.fd.sync()
+        }
+        // Verified read of the new file, bypassing AtomicFile.readFully
+        // (which would restore the backup over the new file). Only a
+        // byte-identical decrypt allows the backup to be deleted; on
+        // any failure it stays for recovery and the read raises.
+        val reread = file.readBytes()
+        val parsed = parseHeader(reread)
+            ?: throw IllegalStateException("vault upgrade verification failed")
+        val verified = decryptV2(reread, parsed.first)
+        val matches = verified.contentEquals(plain)
+        verified.fill(0)
+        check(matches) { "vault upgrade verification failed" }
+        deleteVaultBackupAfterVerifiedRead(backup, verified = true)
+    }
+
+    private fun decryptV2(wrapped: ByteArray, headerLen: Int): ByteArray {
+        val header = wrapped.copyOfRange(0, headerLen)
+        val iv = wrapped.copyOfRange(headerLen, headerLen + IV_LEN)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, iv))
+        cipher.updateAAD(header)
+        return cipher.doFinal(wrapped, headerLen + IV_LEN, wrapped.size - headerLen - IV_LEN)
     }
 
     private fun writeWithAliases(vaultBytes: ByteArray, aliases: List<List<String>>) {
+        val wrapped = wrap(vaultBytes, aliases)
+        val stream = atomic.startWrite()
+        try {
+            stream.write(wrapped)
+            atomic.finishWrite(stream)
+        } catch (e: Exception) {
+            atomic.failWrite(stream)
+            throw e
+        }
+    }
+
+    private fun wrap(vaultBytes: ByteArray, aliases: List<List<String>>): ByteArray {
         val headerJson = JSONObject().put("schema", 2).put(
             "slots",
             JSONArray().apply {
@@ -123,15 +164,7 @@ class VaultStore(context: Context) {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key())
         cipher.updateAAD(header)
-        val wrapped = header + cipher.iv + cipher.doFinal(vaultBytes)
-        val stream = atomic.startWrite()
-        try {
-            stream.write(wrapped)
-            atomic.finishWrite(stream)
-        } catch (e: Exception) {
-            atomic.failWrite(stream)
-            throw e
-        }
+        return header + cipher.iv + cipher.doFinal(vaultBytes)
     }
 
     private fun unwrapLegacy(wrapped: ByteArray): ByteArray {
@@ -247,4 +280,20 @@ class VaultStore(context: Context) {
         const val TAG_LEN = 16
         val MAGIC = byteArrayOf('3'.code.toByte(), 'D'.code.toByte(), 'N'.code.toByte(), 'V'.code.toByte())
     }
+}
+
+/**
+ * Deletes the legacy-vault backup (and AtomicFile's own temp copy of
+ * it, vault.bin.bak.bak) only when the replacement vault file has
+ * been verified by a successful re-read. Unverified, the backup is
+ * left untouched for recovery. Best-effort: returns whether the
+ * backup is gone, but a failed delete does not fail the vault read --
+ * the next upgrade attempt retries it.
+ */
+internal fun deleteVaultBackupAfterVerifiedRead(backup: File, verified: Boolean): Boolean {
+    if (!verified) return false
+    if (backup.exists()) backup.delete()
+    val atomicTemp = File(backup.path + ".bak")
+    if (atomicTemp.exists()) atomicTemp.delete()
+    return !backup.exists() && !atomicTemp.exists()
 }

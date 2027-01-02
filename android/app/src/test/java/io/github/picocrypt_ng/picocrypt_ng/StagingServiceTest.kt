@@ -196,6 +196,40 @@ class StagingServiceTest {
         assertEquals(8912896L, ByteArrayInputStream(ByteArray(0)).expectedLength(8912896L))
     }
 
+    @Test
+    fun `undersized provider size uses larger regular fstat only`() {
+        fun asset(truth: DescriptorTruth) = object : FilterInputStream(ByteArrayInputStream(ByteArray(0))), StagingAsset {
+            override val assetLength: Long? = null
+            override val descriptorTruth = truth
+        }
+        // Device proof: provider 5,373,952 while fstat reported 11,290,905.
+        assertEquals(11290905L, asset(DescriptorTruth(11290905, true, 0, 1)).expectedLength(5373952))
+        // A smaller fstat never lowers the strict provider bound.
+        assertEquals(5373952L, asset(DescriptorTruth(4000000, true, 0, 1)).expectedLength(5373952))
+        // Pipes and bounded/offset assets keep provider-size behaviour.
+        assertEquals(5373952L, asset(DescriptorTruth(11290905, false, 0, 1)).expectedLength(5373952))
+        assertEquals(5373952L, asset(DescriptorTruth(11290905, true, 10, 1)).expectedLength(5373952))
+    }
+
+    @Test
+    fun `growing file fails descriptor recheck and updated provider size reconciles`() {
+        val before = DescriptorTruth(11290905, true, 0, 100)
+        validateDescriptorAfterCopy(before, before, 11290905)
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+            validateDescriptorAfterCopy(before, before.copy(size = 12000000), 11290905)
+        }
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+            validateDescriptorAfterCopy(before, before.copy(modifiedSeconds = 101), 11290905)
+        }
+        val stale = StagingSourceEntry("id", "video.mp4", false, false, 5373952, true, 1000, "application/octet-stream")
+        // Provider catching up to fstat/bytes during copy is accepted only
+        // when every other metadata field is unchanged.
+        assertTrue(stale.matchesAfterCopy(stale.copy(size = 11290905), 11290905))
+        assertFalse(stale.matchesAfterCopy(stale.copy(size = 11290905, modifiedMillis = 1001), 11290905))
+        assertFalse(stale.matchesAfterCopy(stale.copy(size = 11290905, mimeType = "video/mp4"), 11290905))
+        assertFalse(stale.matchesAfterCopy(stale.copy(size = 9999999), 11290905))
+    }
+
     @Test fun resolveCollision_uniqueWhenFree() {
         assertEquals("a.txt", StagingService.resolveCollision(emptySet(), "a.txt"))
     }

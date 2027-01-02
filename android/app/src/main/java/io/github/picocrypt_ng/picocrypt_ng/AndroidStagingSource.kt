@@ -43,11 +43,27 @@ internal data class StagingSourceEntry(
     val mimeType: String? = null,
 ) {
     fun matchesAfterCopy(latest: StagingSourceEntry, copiedSize: Long?): Boolean =
-        latest == this || copiedSize != null && size == null && latest.size == copiedSize && latest.copy(size = null) == this
+        latest == this || copiedSize != null && latest.size == copiedSize &&
+            (size == null || size < copiedSize) && latest.copy(size = size) == this
 }
+
+internal data class DescriptorTruth(
+    val size: Long,
+    val regular: Boolean,
+    val offset: Long,
+    val modifiedSeconds: Long,
+)
 
 internal interface StagingAsset {
     val assetLength: Long?
+    val descriptorTruth: DescriptorTruth? get() = null
+    fun recheckDescriptor(): DescriptorTruth? = null
+}
+
+internal fun validateDescriptorAfterCopy(before: DescriptorTruth, after: DescriptorTruth?, actual: Long) {
+    if (after == null || after.size != before.size || after.size != actual ||
+        after.modifiedSeconds != before.modifiedSeconds || !after.regular || after.offset != 0L
+    ) throw IOException("Source descriptor changed during copy")
 }
 
 internal fun InputStream.expectedLength(declaredSize: Long?): Long? {
@@ -60,7 +76,21 @@ internal fun InputStream.expectedLength(declaredSize: Long?): Long? {
         // count against it and re-checks metadata after copying.
         DiagnosticLog.log("SIZE_CONFLICT", "declared=$declaredSize asset=$length")
     }
-    return length ?: declaredSize
+    if (length != null) return length
+    val truth = (this as? StagingAsset)?.descriptorTruth
+    // Fresh SAF documents can carry a stale block-aligned provider size
+    // while fstat already reports the complete regular file. Accept fstat
+    // only as a larger bound for an unbounded regular file at offset zero;
+    // a smaller fstat never overrides the provider's strict bound.
+    if (truth != null && truth.regular && truth.offset == 0L && truth.size >= 0 &&
+        (declaredSize == null || truth.size > declaredSize)
+    ) {
+        if (declaredSize != null) {
+            DiagnosticLog.log("SIZE_CONFLICT", "declared=$declaredSize fstat=${truth.size}")
+        }
+        return truth.size
+    }
+    return declaredSize
 }
 
 /** Consume a single logical asset through EOF, including any late provider error. */
@@ -93,6 +123,13 @@ internal suspend fun AndroidStagingSource.copyDocument(
                 actual += count
             }
             if (expected != null && actual != expected) throw IOException("Source ended before declared size")
+            val truth = (input as? StagingAsset)?.descriptorTruth
+            if (truth != null && truth.regular && truth.offset == 0L &&
+                (declaredSize == null || truth.size > declaredSize) && expected == truth.size
+            ) {
+                validateDescriptorAfterCopy(truth, (input as StagingAsset).recheckDescriptor(), actual)
+                DiagnosticLog.log("FSTAT_OK", "size=${truth.size} actual=$actual")
+            }
         }
     } finally {
         close(input)
@@ -315,9 +352,18 @@ internal class AndroidStagingSource(private val context: Context) {
                 fd = descriptor.fileDescriptor
                 events = OsConstants.POLLIN.toShort()
             })
+            val initialTruth = DescriptorTruth(info.st_size, OsConstants.S_ISREG(mode), descriptor.startOffset, info.st_mtime)
             val input = object : FilterInputStream(stream), StagingAsset {
                 override val assetLength = descriptor.declaredLength.takeUnless { it == AssetFileDescriptor.UNKNOWN_LENGTH }
                     ?.also { if (it < 0) throw IOException("Invalid asset length") }
+                override val descriptorTruth = initialTruth.takeIf { assetLength == null }
+                override fun recheckDescriptor(): DescriptorTruth {
+                    val latest = Os.fstat(descriptor.fileDescriptor)
+                    return DescriptorTruth(
+                        latest.st_size, OsConstants.S_ISREG(latest.st_mode),
+                        descriptor.startOffset, latest.st_mtime,
+                    )
+                }
                 private var offsetRemaining = if (nonblocking) descriptor.startOffset else 0L
                 private var remaining = descriptor.declaredLength
 

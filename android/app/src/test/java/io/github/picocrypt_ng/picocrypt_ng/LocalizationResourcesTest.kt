@@ -76,7 +76,7 @@ class LocalizationResourcesTest {
         val appName = stringElement("app_name")
 
         assertEquals("false", appName.getAttribute("translatable"))
-        assertEquals("Picocrypt-NG", appName.textContent)
+        assertEquals("3DN Vault", appName.textContent)
     }
 
     @Test

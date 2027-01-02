@@ -107,6 +107,7 @@ object FileCopyService {
         metadata: StagingSourceEntry? = null,
         receiver: Pcv3ProviderSelection? = null,
     ): Result<String> {
+        DiagnosticLog.log("COPY_START", "scheme=${uri.scheme} authority=${uri.authority}")
         inputCopyMutex.lock()
         return try {
             afterAcquire()
@@ -116,6 +117,7 @@ object FileCopyService {
                     inputDirectory(context)
                 }
             } catch (error: IOException) {
+                DiagnosticLog.logFailure("WORKSPACE_FAIL", error)
                 return Result.failure(copyFailed(context, error.message))
             }
             val ext = originalFileName.substringAfterLast(".", "")
@@ -168,6 +170,7 @@ object FileCopyService {
 
                         publicationUnconfirmed = true
                         val publication = publisher.publishNoReplace(ownedIncompleteFile, destFile, ownedIncompleteIdentity)
+                        DiagnosticLog.log("PUBLISH", "result=$publication")
                         publicationUnconfirmed = publication == InputCopyPublication.INDETERMINATE
                         if (publication != InputCopyPublication.PUBLISHED && publication != InputCopyPublication.PUBLISHED_ERROR) {
                             throw IOException("Input publication was not confirmed")
@@ -196,10 +199,12 @@ object FileCopyService {
                             receiver.seal()
                         }
                         afterPublish()
+                        DiagnosticLog.log("RECEIPT_OK")
                         Result.success(destFile.absolutePath)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        DiagnosticLog.logFailure("COPY_FAIL", e)
                         Result.failure(if (e is AppError || e is Pcv3BridgeFailure) e else copyFailed(context, e.message))
                     }
                 }
@@ -356,14 +361,46 @@ object FileCopyService {
         keyfile: Boolean = false,
     ) = source.withCancellation {
         val expected = if (keyfile) source.keyfileMetadata(uri) else metadata
+        DiagnosticLog.log(
+            "SOURCE_READ",
+            "declared=${expected?.size} mime=${expected?.mimeType?.replace('/', '_')} modified=${expected?.modifiedMillis}",
+        )
         val buffer = ByteArray(64 * 1024)
         try {
             val actual = source.copyDocument(context, uri, destination, buffer, expected?.size, Long.MAX_VALUE, receiver, 1)
+            DiagnosticLog.log("SOURCE_READ_OK", "actual=$actual")
             if (expected != null) {
-                val latest = if (keyfile) source.keyfileMetadata(uri) else source.describe(uri, single = true)
-                if (!expected.matchesAfterCopy(latest, actual)) throw IOException("Source metadata changed")
+                val latest = try {
+                    if (keyfile) source.keyfileMetadata(uri) else source.describe(uri, single = true)
+                } catch (error: Exception) {
+                    DiagnosticLog.logFailure("METADATA_DESCRIBE_FAIL", error)
+                    throw error
+                }
+                if (!expected.matchesAfterCopy(latest, actual)) {
+                    val changed = buildList {
+                        if (latest.documentId != expected.documentId) add("documentId")
+                        if (latest.name != expected.name) add("name")
+                        if (latest.size != expected.size) add("size")
+                        if (latest.modifiedMillis != expected.modifiedMillis) add("modified")
+                        if (latest.mimeType != expected.mimeType) add("mime")
+                        if (latest.directory != expected.directory) add("directory")
+                        if (latest.virtual != expected.virtual) add("virtual")
+                        if (latest.regular != expected.regular) add("regular")
+                    }
+                    DiagnosticLog.log(
+                        "METADATA_CHANGED",
+                        "fields=${changed.joinToString("+")} declared=${expected.size} latest=${latest.size} actual=$actual",
+                    )
+                    throw IOException("Source metadata changed")
+                }
+                DiagnosticLog.log("METADATA_OK")
             }
             actual
+        } catch (error: Exception) {
+            if (error.message != "Source metadata changed") {
+                DiagnosticLog.logFailure("SOURCE_READ_FAIL", error)
+            }
+            throw error
         } finally {
             buffer.fill(0)
         }

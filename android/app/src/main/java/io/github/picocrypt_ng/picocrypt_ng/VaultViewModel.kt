@@ -319,14 +319,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
      * Signed export to a contact (3DNE1 mode 1), signed by the first
      * identity of the open slot. Device-bound keys are excluded.
      */
-    fun exportToContact(contact: VaultContact) {
+    fun exportToContact(contact: VaultContact, selectedIndices: Set<Int> = emptySet()) {
+        // P0-1: never send the whole slot. Only explicitly selected
+        // entries, never identities or contacts.
+        if (selectedIndices.isEmpty()) { _state.update { it.copy(showError = true) }; return }
         val sender = content.identities.firstOrNull()
         if (_state.value.busy || !_state.value.unlocked || (sender == null && device == null)) {
             _state.update { it.copy(showError = true) }
             return
         }
         runOperation {
-            val payload = VaultSchema.encode(content)
+            val payload = contactExportPayload(content, selectedIndices)
             val text = if (sender != null) {
                 TextVaultBridge.sealExportRecipient(sender, contact.publicIdentity, payload)
             } else {
@@ -383,6 +386,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 else -> TextVaultBridge.openText(exportPassword, text)
             }
             val decoded = VaultSchema.decode(payload)
+            if (senderFingerprint.isNotEmpty() &&
+                (decoded.identities.isNotEmpty() || decoded.contacts.isNotEmpty())
+            ) throw IllegalStateException("contact export must not carry identities")
             val entries = decoded.entries.filter { entry ->
                 entry.name.isNotBlank() && entry.secret.isNotEmpty() &&
                     (entry.type == VaultEntry.TYPE_PASSWORD || entry.type == VaultEntry.TYPE_FILE_KEY)
@@ -475,6 +481,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         fun encodeEntries(entries: List<VaultEntry>): String =
             VaultSchema.encode(VaultSlotContent(entries = entries))
+
+        fun contactExportPayload(content: VaultSlotContent, selected: Set<Int>): String =
+            VaultSchema.encode(VaultSlotContent(entries =
+                content.entries.filterIndexed { i, _ -> i in selected }))
 
         fun decodeEntries(text: String): List<VaultEntry> = VaultSchema.decode(text).entries
 

@@ -543,7 +543,7 @@ fun VaultScreen(viewModel: VaultViewModel = viewModel()) {
                                 viewModel.exportToContact(contact)
                                 showExport = false
                             },
-                            enabled = !state.busy && state.identities.isNotEmpty(),
+                            enabled = false, // P0-1 disabled until entry selection UI exists
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(

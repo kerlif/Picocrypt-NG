@@ -59,6 +59,7 @@ fun TextScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
+    val clipboardLabel = stringResource(R.string.text_clipboard_label)
     var confirmation by remember { mutableStateOf("") }
     val vaultState by vaultViewModel.state.collectAsState()
     var showVaultPicker by remember { mutableStateOf(false) }
@@ -213,7 +214,7 @@ fun TextScreen(
                     // so leaving this tab does not cancel it.
                     ClipboardClearer.copySensitive(
                         context,
-                        context.getString(R.string.text_clipboard_label),
+                        clipboardLabel,
                         state.output,
                     )
                 },
